@@ -1,0 +1,11 @@
+.venv/
+.uv-cache/
+.ruff_cache/
+dist/
+**/__pycache__/
+.python-version
+*.pyc
+.idea/
+.vscode/
+
+.env
