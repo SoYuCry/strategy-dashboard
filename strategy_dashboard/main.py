@@ -279,7 +279,7 @@ def make_chart_options(strategy: str):
                     </div>
 
                     <div style="display:flex; justify-content:space-between; gap:12px; margin-top:6px;">
-                    <span style="color:#bbb;">decision pnl</span>
+                    <span style="color:#bbb;">pnl</span>
                     <span style="color:${pnlColor}; font-weight:700;">
                         ${pnl >= 0 ? '+' : ''}${pnlText}
                     </span>
@@ -727,6 +727,7 @@ def dashboard():
                         "actual_lots": actual_lots,
                         "open_time": open_time,
                         "tp_time": tp_time,
+                        "pnl": float(d.get("pnl", 0.0)),
                     },
                 }
             )
@@ -747,6 +748,7 @@ def dashboard():
                         "actual_lots": actual_lots,
                         "open_time": open_time,
                         "tp_time": tp_time,
+                        "pnl": float(d.get("pnl", 0.0)),
                     },
                 }
             )
