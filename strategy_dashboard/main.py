@@ -1,219 +1,212 @@
-from nicegui import ui
-import random
-import time
+from nicegui import ui, app
+from fastapi import Body
+from fastapi.responses import JSONResponse
+import asyncio
+from datetime import datetime
+from typing import Optional, Dict, Any, List, Tuple
+from collections import defaultdict
 
 
 # ==========================================
-# 1. Backend simulated state
+# 1. Backend state (external feed)
+#    - Store EXACTLY the last POSTed trade_state snapshot
+#    - Trust upstream summary fields (no recompute of PnL/exposure)
 # ==========================================
 class TradingState:
     def __init__(self):
         self.balance = 100000.0
+
         self.trading_timeaxis = self.generate_trading_timeaxis()
         self.current_time_index = 0
 
-        self.strategy_price_data = {
-            "IC": [None] * len(self.trading_timeaxis),
-            "IM": [None] * len(self.trading_timeaxis),
-        }
-        self.current_price = {"IC": 5200.0, "IM": 7000.0}
-
-        self.strategies = {
-            "IC": {"decisions": [], "pnl": 0.0, "last_pnl": 0.0, "exposure": 0.0},
-            "IM": {"decisions": [], "pnl": 0.0, "last_pnl": 0.0, "exposure": 0.0},
-        }
-
-        self.decision_seq = {"IC": 0, "IM": 0}
-        self.trade_seq = {"IC": 0, "IM": 0}
-
-        self.notional_per_lot = 10000.0
+        # The latest snapshot payload; keep it identical to POST body
+        self.trade_state: Optional[Dict[str, Any]] = None
 
     # --------------------------
     # Time axis
     # --------------------------
-    def generate_trading_timeaxis(self):
+    def generate_trading_timeaxis(self) -> List[str]:
         timeaxis = []
         for hour in range(9, 12):
             start_min = 30 if hour == 9 else 0
             end_min = 30 if hour == 11 else 60
-            for minute in range(start_min, end_min, 5):
+            for minute in range(start_min, end_min, 1):
                 timeaxis.append(f"{hour:02d}:{minute:02d}")
         for hour in range(13, 16):
             end_min = 0 if hour == 15 else 60
-            for minute in range(0, end_min, 5):
+            for minute in range(0, end_min, 1):
                 timeaxis.append(f"{hour:02d}:{minute:02d}")
+
+        # ensure includes 15:00
+        if len(timeaxis) > 0 and timeaxis[-1] != "15:00":
+            timeaxis.append("15:00")
         return timeaxis
 
-    def get_current_time_slot(self):
+    def get_current_time_slot(self) -> str:
         return self.trading_timeaxis[self.current_time_index]
 
-    def advance_time(self):
-        self.current_time_index = (self.current_time_index + 1) % len(self.trading_timeaxis)
-
-    def time_to_index(self, t: str):
+    def time_to_index(self, t: Optional[str]) -> Optional[int]:
+        if not t:
+            return None
         try:
             return self.trading_timeaxis.index(t)
         except ValueError:
             return None
 
-    def is_decision_time(self):
-        current_time = self.get_current_time_slot()
-        hour, minute = map(int, current_time.split(":"))
-        morning_decision_time = (hour == 11 and minute >= 0)
-        afternoon_decision_time = (hour == 13 and minute >= 30) or (hour == 14) or (hour == 15 and minute == 0)
-        return morning_decision_time or afternoon_decision_time
-
-    # --------------------------
-    # Price simulation
-    # --------------------------
-    def simulate_tick_update_price(self, is_pre_decision_time: bool):
-        base_vol = 3.2 if is_pre_decision_time else 2.0
-        for sname in ["IC", "IM"]:
-            scale = 1.0 if sname == "IC" else 1.25
-            drift = 0.02 if sname == "IC" else 0.03
-            shock = random.uniform(-base_vol, base_vol) * scale
-            self.current_price[sname] = max(1.0, self.current_price[sname] + drift + shock)
-
-    def update_strategy_price_at_current_time(self):
-        for sname in ["IC", "IM"]:
-            self.strategy_price_data[sname][self.current_time_index] = round(float(self.current_price[sname]), 2)
-
-    # --------------------------
-    # decisions / trades
-    # --------------------------
-    def add_decision(self, strategy: str, planned_lots: int, side: str, open_time: str, tp_time: str):
-        planned_lots = int(planned_lots)
-        self.decision_seq[strategy] += 1
-        seq = self.decision_seq[strategy]
-
-        decision = {
-            "seq": seq,  # decision_id
-            "strategy": strategy,
-            "side": side,  # direction
-            "planned_lots": planned_lots,  # planned_vol
-            "actual_lots": 0,  # traded_vol
-            "open_time": open_time,
-            "tp_time": tp_time,
-            "open_index": self.time_to_index(open_time),
-            "tp_index": self.time_to_index(tp_time),
-            "trades": [],
-            "pnl": 0.0,
-        }
-        self.strategies[strategy]["decisions"].append(decision)
-        return seq
-
-    def get_decision(self, strategy: str, seq: int):
-        for d in self.strategies[strategy]["decisions"]:
-            if d["seq"] == seq:
-                return d
-        return None
-
-    def add_trade_to_decision(self, strategy: str, decision_seq: int, lots: int, side: str, open_time: str):
-        d = self.get_decision(strategy, decision_seq)
-        if d is None:
-            return None
-
-        lots = int(lots)
-        self.trade_seq[strategy] += 1
-        trade_id = self.trade_seq[strategy]
-
-        trade = {
-            "trade_id": trade_id,  # order_id (display)
-            "lots": lots,          # vol (display)
-            "side": side,          # direction (display)
-            "open_time": open_time,
-            "open_price": round(float(self.current_price[strategy]), 2),
-            "pnl": 0.0,
-        }
-        d["trades"].append(trade)
-        return trade_id
-
-    @staticmethod
-    def split_int_into_k_parts(total: int, k: int) -> list[int]:
-        """Split total into k positive integer parts (each >= 1)."""
-        total = int(total)
-        k = int(k)
-        if k <= 1:
-            return [total]
-        if total <= 1:
-            return [total]
-        cuts = sorted(random.sample(range(1, total), k - 1))
-        parts = [cuts[0]]
-        for i in range(1, len(cuts)):
-            parts.append(cuts[i] - cuts[i - 1])
-        parts.append(total - cuts[-1])
-        return parts
-
-    def add_k_trades_at_decision_creation(self, strategy: str, decision_seq: int, planned_lots: int, side: str, open_time: str):
-        """Create k trades at decision creation; integer-conserved: sum(trade_lots)=planned_lots."""
-        total = int(abs(planned_lots))
-        if total <= 0:
-            return
-
-        k = random.randint(1, min(10, total))
-        parts = self.split_int_into_k_parts(total, k)
-
-        for lots in parts:
-            self.add_trade_to_decision(
-                strategy=strategy,
-                decision_seq=decision_seq,
-                lots=lots,
-                side=side,
-                open_time=open_time,
-            )
-
-    # --------------------------
-    # Metrics
-    # --------------------------
-    def recompute_strategy_metrics(self):
-        for _, s in self.strategies.items():
-            s["last_pnl"] = s["pnl"]
-            for d in s["decisions"]:
-                d["actual_lots"] = int(sum(int(t["lots"]) for t in d["trades"]))
-                d["pnl"] = sum(float(t["pnl"]) for t in d["trades"])
-            s["pnl"] = sum(float(d["pnl"]) for d in s["decisions"])
-            s["exposure"] = (
-                sum(abs(float(t["lots"])) for d in s["decisions"] for t in d["trades"])
-                * self.notional_per_lot
-            )
-
-    def get_total_unrealized_pnl(self):
-        return sum(s["pnl"] for s in self.strategies.values())
-
-    def get_total_exposure(self):
-        return sum(s["exposure"] for s in self.strategies.values())
-
-    def get_equity(self):
-        return self.balance + self.get_total_unrealized_pnl()
-
-    def get_risk_ratio(self):
-        eq = max(self.get_equity(), 1.0)
-        return self.get_total_exposure() / eq
-
-    # --------------------------
-    # Sim: per-second trade pnl update
-    # --------------------------
-    def simulate_tick_update_trade_pnl(self, is_pre_decision_time: bool):
-        base_amp = 120.0 if is_pre_decision_time else 60.0
-        for sname, s in self.strategies.items():
-            product_scale = 1.00 if sname == "IC" else 0.85
-            for d in s["decisions"]:
-                for t in d["trades"]:
-                    lots = float(t["lots"])
-                    lot_scale = max(0.6, min(2.5, abs(lots)))
-                    amp = base_amp * product_scale * lot_scale
-                    delta = random.uniform(-amp, amp)
-                    t["pnl"] = round(float(t["pnl"]) + delta, 2)
-        self.recompute_strategy_metrics()
-
 
 state = TradingState()
 
+# External push state (for display last update)
+last_payload = {"v": None}
+state_lock = asyncio.Lock()
+
 
 # ==========================================
-# 2. UI
+# 2. Helpers: snapshot -> UI view model
+#    Requirements:
+#    - Trust upstream summary fields (no recompute)
+#    - No current_price
+#    - "Current price" for chart fallback = last point in price_queue
+#    - UI missing fields filled with 0 (or empty list where needed)
+# ==========================================
+def iso_to_hhmm(s: Optional[str]) -> str:
+    if not s:
+        return ""
+    try:
+        dt = datetime.fromisoformat(s)
+        return dt.strftime("%H:%M")
+    except Exception:
+        return ""
+
+
+def build_series_from_price_queue(price_queue: List[Dict[str, Any]], timeaxis: List[str]) -> List[Optional[float]]:
+    series: List[Optional[float]] = [None] * len(timeaxis)
+    if not price_queue:
+        return series
+
+    idx_map = {t: i for i, t in enumerate(timeaxis)}
+    for item in price_queue:
+        ts = item.get("ts")
+        px = item.get("price")
+        if ts in idx_map and px is not None:
+            series[idx_map[ts]] = float(px)
+    return series
+
+
+def last_price_from_queue(price_queue: List[Dict[str, Any]]) -> float:
+    if not price_queue:
+        return 0.0
+    last = price_queue[-1] or {}
+    px = last.get("price")
+    return float(px) if px is not None else 0.0
+
+
+def price_at_ts(price_map: Dict[str, float], ts: str, fallback_last: float) -> float:
+    if not ts:
+        return fallback_last
+    v = price_map.get(ts)
+    return float(v) if v is not None else fallback_last
+
+
+def build_decision_view(decisions: List[Dict[str, Any]], symbol: str) -> List[Dict[str, Any]]:
+    """
+    Build a UI-friendly decision list:
+    - Keep ordering as upstream provided
+    - Fill missing fields with 0 / empty
+    - Provide a minimal 'trades' list for the UI table; open_price filled 0.0
+      Note: trade_id must be unique per row_key; use dec_id (not 0) when possible.
+    """
+    out: List[Dict[str, Any]] = []
+    decisions = decisions or []
+
+    for i, d in enumerate(decisions, start=1):
+        uid = int(d.get("dec_id", 0))
+        side = str(d.get("direction", ""))
+
+        planned = int(d.get("planned_vol", 0))
+        traded = int(d.get("traded_vol", 0))
+        pnl = float(d.get("pnl", 0.0))
+
+        open_hhmm = iso_to_hhmm(d.get("open_time"))
+        tp_hhmm = iso_to_hhmm(d.get("tp_time"))
+
+        # UI fields not present upstream -> fill with 0
+        # trades: keep empty if no traded volume; otherwise one placeholder row
+        trades = []
+        if traded != 0:
+            trades = [{
+                "trade_id": uid if uid != 0 else i,   # avoid duplicate 0 keys
+                "lots": traded,
+                "side": side,
+                "open_time": open_hhmm,
+                "open_price": 0.0,                    # missing -> 0
+                "pnl": pnl,                           # align with decision pnl
+            }]
+
+        out.append({
+            "uid": uid,
+            "seq": i,
+            "strategy": symbol,
+            "side": side,
+            "planned_lots": planned,
+            "actual_lots": traded,
+            "open_time": open_hhmm,
+            "tp_time": tp_hhmm,
+            "trades": trades,
+            "pnl": pnl,
+            "status": d.get("status", "NORMAL"),
+            "unrealized_pnl": float(d.get("unrealized_pnl", 0.0)),
+        })
+
+    return out
+
+
+def update_time_index_from_payload(payload: Dict[str, Any]) -> None:
+    """
+    Move current_time_index to latest ts seen in either market's price_queue (if present).
+    """
+    latest_idx: Optional[int] = None
+    for key in ("ic_market", "im_market"):
+        market = payload.get(key) or {}
+        pq = market.get("price_queue") or []
+        for item in pq:
+            ts = item.get("ts")
+            if ts:
+                idx = state.time_to_index(ts)
+                if idx is not None:
+                    latest_idx = idx if (latest_idx is None or idx > latest_idx) else latest_idx
+    if latest_idx is not None:
+        state.current_time_index = int(latest_idx)
+
+
+# ==========================================
+# 3. API: receive external trade_state (snapshot)
+# ==========================================
+def apply_payload_to_state(payload: Dict[str, Any]) -> None:
+    # Snapshot, identical to POST body
+    state.trade_state = payload
+    update_time_index_from_payload(payload)
+
+
+@app.post("/api/trade_state")
+async def post_trade_state(payload: dict = Body(...)):
+    async with state_lock:
+        last_payload["v"] = payload
+        apply_payload_to_state(payload)
+
+    # Small console summary
+    ts = payload.get("timestamp")
+    gpnl = payload.get("global_pnl")
+    gex = payload.get("global_exposure")
+    print(f"[POST trade_state] ts={ts} global_pnl={gpnl} global_exposure={gex}")
+    return JSONResponse(content={"ok": True}, status_code=200)
+
+
+# ==========================================
+# 4. UI
 # ==========================================
 def make_chart_options(strategy: str):
+    # Initial empty options; actual data injected on refresh
     return {
         "backgroundColor": "transparent",
         "tooltip": {
@@ -229,25 +222,17 @@ def make_chart_options(strategy: str):
             "textStyle": {"color": "#fff", "fontSize": 11},
             ":formatter": """function(params) {
                 if (!params || !params.data || !params.data.meta) return '';
-
                 const d = params.data;
                 const m = d.meta;
 
-                // 当前悬停点在图上的真实时间（category label）
                 const xTime = (d.coord && d.coord.length >= 1) ? d.coord[0] : '';
-
                 const isTP = (m.kind === 'TP');
                 const kindLabel = isTP ? 'Take Profit' : 'Open';
                 const sideIcon = (m.side === 'LONG') ? '📈' : '📉';
 
-                // 时间显示逻辑
                 const timeLineLabel = isTP ? 'tp_time' : 'open_time';
                 const timeLineValue = xTime;
 
-                const refLabel = isTP ? 'open_time(plan)' : 'tp_time(plan)';
-                const refValue = isTP ? m.open_time : m.tp_time;
-
-                // pnl 显示（保留符号，颜色区分）
                 const pnl = Number(m.pnl || 0);
                 const pnlColor = pnl > 0 ? '#ef5350' : (pnl < 0 ? '#66bb6a' : '#bbb');
                 const pnlText = pnl.toFixed(2);
@@ -274,9 +259,6 @@ def make_chart_options(strategy: str):
                     <div style="display:flex; justify-content:space-between; gap:12px;">
                     <span style="color:#bbb;">${timeLineLabel}</span><span>${timeLineValue}</span>
                     </div>
-                    <div style="display:flex; justify-content:space-between; gap:12px;">
-                    <span style="color:#bbb;">${refLabel}</span><span>${refValue}</span>
-                    </div>
 
                     <div style="display:flex; justify-content:space-between; gap:12px; margin-top:6px;">
                     <span style="color:#bbb;">pnl</span>
@@ -292,7 +274,7 @@ def make_chart_options(strategy: str):
             "type": "category",
             "data": state.trading_timeaxis,
             "axisLine": {"lineStyle": {"color": "#757575"}},
-            "axisLabel": {"rotate": 45, "fontSize": 10, "color": "#999"},
+            "axisLabel": {"rotate": 45, "fontSize": 10, "color": "#999", "interval": "auto"},
             "splitLine": {"show": True, "lineStyle": {"color": "#333", "type": "dashed"}},
         },
         "yAxis": {
@@ -308,10 +290,10 @@ def make_chart_options(strategy: str):
                 "smooth": True,
                 "showSymbol": True,
                 "symbolSize": 4,
-                "connectNulls": False,
+                "connectNulls": True,
                 "areaStyle": {"opacity": 0.08},
                 "itemStyle": {"color": "#5898d4"},
-                "data": state.strategy_price_data[strategy],
+                "data": [None] * len(state.trading_timeaxis),
                 "markLine": {
                     "silent": True,
                     "symbol": "none",
@@ -370,13 +352,13 @@ def dashboard():
       }
       .dh-col { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; font-size: 12px; }
 
-      .dh-seq  { width: 90px;  }               /* decision_id */
-      .dh-side { width: 90px;  text-align: center; } /* direction */
-      .dh-plan { width: 110px; text-align: right; }  /* planned_vol */
-      .dh-act  { width: 110px; text-align: right; }  /* traded_vol */
-      .dh-open { width: 90px;  text-align: center; } /* open_time */
-      .dh-tp   { width: 90px;  text-align: center; } /* tp_time */
-      .dh-pnl  { margin-left: auto; width: 120px; text-align: right; font-weight: 700; } /* pnl */
+      .dh-seq  { width: 90px;  }
+      .dh-side { width: 90px;  text-align: center; }
+      .dh-plan { width: 110px; text-align: right; }
+      .dh-act  { width: 110px; text-align: right; }
+      .dh-open { width: 90px;  text-align: center; }
+      .dh-tp   { width: 90px;  text-align: center; }
+      .dh-pnl  { margin-left: auto; width: 120px; text-align: right; font-weight: 700; }
 
       .dh-head { color: #9e9e9e; font-weight: 700; letter-spacing: 0.5px; }
       .dh-val-muted { color: #bdbdbd; }
@@ -392,7 +374,6 @@ def dashboard():
     </style>
     """)
 
-    # PnL color rule: profit red, loss green
     def pnl_class(v: float) -> str:
         if v > 0:
             return "text-red-400"
@@ -410,6 +391,10 @@ def dashboard():
 
         with ui.row().classes("gap-10"):
             with ui.column().classes("items-end gap-0"):
+                ui.label("LAST UPDATE").classes("text-caption text-grey")
+                lbl_last_update = ui.label("-").classes("text-h6 font-mono")
+
+            with ui.column().classes("items-end gap-0"):
                 ui.label("TOTAL EQUITY").classes("text-caption text-grey")
                 lbl_equity = ui.label("$0.00").classes("text-h6 font-mono")
 
@@ -418,12 +403,8 @@ def dashboard():
                 lbl_exposure = ui.label("$0").classes("text-h6 font-mono")
 
             with ui.column().classes("items-end gap-0"):
-                ui.label("TOTAL UNREALIZED PnL").classes("text-caption text-grey")
+                ui.label("GLOBAL PnL").classes("text-caption text-grey")
                 lbl_total_pnl = ui.label("$0.00").classes("text-h6 text-bold font-mono")
-
-            with ui.column().classes("items-end gap-0"):
-                ui.label("RISK RATIO").classes("text-caption text-grey")
-                lbl_risk = ui.label("0.00x").classes("text-h6 font-mono")
 
     # --------------------------
     # Charts
@@ -447,7 +428,6 @@ def dashboard():
         "IM": {"pnl_label": None, "decisions_container": None, "expanded_map": {}, "widgets": {}, "header_bar": None},
     }
 
-    # Trade table columns in EN: order_id direction vol open_time open_price pnl
     trade_columns = [
         {"name": "order_id", "label": "order_id", "field": "trade_id", "align": "left"},
         {"name": "direction", "label": "direction", "field": "side", "align": "left"},
@@ -476,11 +456,10 @@ def dashboard():
             ui.label("STRATEGY CARDS").classes("text-subtitle2 text-grey q-mb-xs")
 
             for sname in ["IC", "IM"]:
-                spnl = float(state.strategies[sname]["pnl"])
                 with ui.card().classes("w-full bg-grey-9 border-l-4 border-l-grey-7 p-0"):
                     with ui.row().classes("w-full justify-between items-center q-pa-md"):
-                        ui.label(f"{sname} Strategy").classes("text-bold")
-                        lbl_spnl = ui.label(f"${spnl:+.2f}").classes(f"text-lg font-mono text-bold {pnl_class(spnl)}")
+                        ui.label(f"{sname} Market").classes("text-bold")
+                        lbl_spnl = ui.label("$+0.00").classes("text-lg font-mono text-bold text-grey-4")
 
                     decisions_container = ui.column().classes("w-full q-pa-sm gap-2")
                     with decisions_container:
@@ -492,26 +471,29 @@ def dashboard():
 
     build_strategy_cards()
 
-    def ensure_decision_widget(d):
+    def ensure_decision_widget(d: Dict[str, Any]):
         sname = d["strategy"]
+        uid = d["uid"]
         seq = d["seq"]
+
         ui_ref = strategy_ui[sname]
-        if seq in ui_ref["widgets"]:
+        if uid in ui_ref["widgets"]:
             return
 
         expanded_map = ui_ref["expanded_map"]
         widgets = ui_ref["widgets"]
         container = ui_ref["decisions_container"]
-        initial_value = bool(expanded_map.get(seq, False))
-        anchor_id = f"dec-{sname}-{seq}"
+
+        initial_value = bool(expanded_map.get(uid, False))
+        anchor_id = f"dec-{sname}-{uid}"
 
         with container:
             wrapper = ui.element("div").props(f'id="{anchor_id}"').classes("w-full")
             with wrapper:
                 exp = ui.expansion(value=initial_value).classes("w-full bg-grey-10 border border-gray-800 rounded")
 
-                def _on_toggle(e, _seq=seq, _map=expanded_map):
-                    _map[_seq] = bool(e.value)
+                def _on_toggle(e, _uid=uid, _map=expanded_map):
+                    _map[_uid] = bool(e.value)
 
                 exp.on_value_change(_on_toggle)
 
@@ -533,7 +515,7 @@ def dashboard():
                         lbl_pnl = ui.label(f"{dpnl:+.2f}").classes(f"dh-col dh-pnl {pnl_class(dpnl)}")
 
                 with exp:
-                    if len(d["trades"]) == 0:
+                    if len(d.get("trades", [])) == 0:
                         empty_label = ui.label("No trades under this decision yet.").classes("text-grey q-pa-sm")
                         tbl = None
                     else:
@@ -544,7 +526,7 @@ def dashboard():
                         tbl.props("dense flat bordered")
                         tbl.style("font-family: monospace; font-size: 12px;")
 
-        widgets[seq] = {
+        widgets[uid] = {
             "wrapper": wrapper,
             "exp": exp,
             "table": tbl,
@@ -559,10 +541,12 @@ def dashboard():
             "lbl_pnl": lbl_pnl,
         }
 
-    def refresh_decision_widget(d):
+    def refresh_decision_widget(d: Dict[str, Any]):
         sname = d["strategy"]
+        uid = d["uid"]
         seq = d["seq"]
-        w = strategy_ui[sname]["widgets"].get(seq)
+
+        w = strategy_ui[sname]["widgets"].get(uid)
         if not w:
             return
 
@@ -580,7 +564,9 @@ def dashboard():
         tbl = w["table"]
         empty_label = w["empty_label"]
 
-        if len(d["trades"]) == 0:
+        trades = d.get("trades", []) or []
+        if len(trades) == 0:
+            # if previously had table, you may choose to remove it; keep simple here
             return
 
         if tbl is None:
@@ -588,19 +574,19 @@ def dashboard():
                 empty_label.delete()
                 w["empty_label"] = None
             with w["exp"]:
-                tbl = ui.table(columns=trade_columns, rows=d["trades"], row_key="trade_id").classes(
+                tbl = ui.table(columns=trade_columns, rows=trades, row_key="trade_id").classes(
                     "w-full bg-black text-white"
                 )
                 tbl.props("dense flat bordered")
                 tbl.style("font-family: monospace; font-size: 12px;")
             w["table"] = tbl
         else:
-            tbl.rows = d["trades"]
+            tbl.rows = trades
             tbl.update()
 
-    def sync_strategy_decisions(max_keep=30):
+    def sync_strategy_decisions(view_decisions_by_symbol: Dict[str, List[Dict[str, Any]]], max_keep=30):
         for sname in ["IC", "IM"]:
-            decisions = state.strategies[sname]["decisions"][-max_keep:]
+            decisions = (view_decisions_by_symbol.get(sname) or [])[-max_keep:]
 
             for d in decisions:
                 ensure_decision_widget(d)
@@ -609,130 +595,69 @@ def dashboard():
                 refresh_decision_widget(d)
 
             widgets = strategy_ui[sname]["widgets"]
-            keep_seqs = {d["seq"] for d in decisions}
-            drop_seqs = [x for x in list(widgets.keys()) if x not in keep_seqs]
+            keep_uids = {d["uid"] for d in decisions}
+            drop_uids = [x for x in list(widgets.keys()) if x not in keep_uids]
 
-            for x in drop_seqs:
+            for x in drop_uids:
                 try:
                     widgets[x]["wrapper"].delete()
                 except Exception:
                     pass
                 widgets.pop(x, None)
 
-    # --------------------------
-    # Jump to decision
-    # --------------------------
-    def jump_to_decision(strategy: str, seq: int):
-        ui_ref = strategy_ui.get(strategy)
-        if not ui_ref:
-            return
-        w = ui_ref["widgets"].get(seq)
-        if not w:
-            return
+    def build_mark_points_for_strategy(strategy: str,
+                                      decisions_view: List[Dict[str, Any]],
+                                      price_queue: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        """
+        Mark points:
+        - y-value comes from price at the same HH:MM if available; otherwise fallback to last price in price_queue
+        - tp point drawn only if tp_time exists and is on xAxis (HH:MM in timeaxis)
+        - If no prices at all, fallback last price is 0.0
+        """
+        mark_points: List[Dict[str, Any]] = []
+        price_map = {str(p.get("ts")): float(p.get("price")) for p in (price_queue or []) if p.get("ts") and p.get("price") is not None}
+        last_px = last_price_from_queue(price_queue or [])
 
-        ui_ref["expanded_map"][seq] = True
-        try:
-            w["exp"].value = True
-            w["exp"].update()
-        except Exception:
-            pass
-
-        anchor_id = w.get("anchor_id", f"dec-{strategy}-{seq}")
-        ui.run_javascript(
-            f"""
-            (function(){{
-              const el = document.getElementById({anchor_id!r});
-              if (!el) return;
-              el.scrollIntoView({{ behavior: 'smooth', block: 'start' }});
-              el.classList.add('jump-highlight');
-              setTimeout(() => el.classList.remove('jump-highlight'), 1200);
-            }})();
-            """
-        )
-
-    # --------------------------
-    # Chart events
-    # --------------------------
-    last_click = {"IC": {"t": 0.0, "seq": None}, "IM": {"t": 0.0, "seq": None}}
-    DOUBLE_CLICK_WINDOW = 0.45
-
-    def _extract_seq_from_event(e):
-        args = getattr(e, "args", None) or {}
-        data = args.get("data") or {}
-        meta = data.get("meta") or {}
-        return meta.get("seq")
-
-    def on_chart_dblclick(strategy: str, e):
-        seq = _extract_seq_from_event(e)
-        if seq is None:
-            return
-        jump_to_decision(strategy, int(seq))
-
-    def on_chart_click(strategy: str, e):
-        seq = _extract_seq_from_event(e)
-        if seq is None:
-            return
-        now = time.time()
-        prev = last_click[strategy]
-        if prev["seq"] == seq and (now - prev["t"]) <= DOUBLE_CLICK_WINDOW:
-            prev["t"] = 0.0
-            prev["seq"] = None
-            jump_to_decision(strategy, int(seq))
-        else:
-            prev["t"] = now
-            prev["seq"] = seq
-
-    ic_chart.on("dblclick", lambda e: on_chart_dblclick("IC", e))
-    im_chart.on("dblclick", lambda e: on_chart_dblclick("IM", e))
-    ic_chart.on("click", lambda e: on_chart_click("IC", e))
-    im_chart.on("click", lambda e: on_chart_click("IM", e))
-
-    # ==========================================
-    # 3. Heartbeat
-    # ==========================================
-    def price_at_time_index(strategy: str, idx: int, fallback_value: float):
-        if idx is None:
-            return fallback_value
-        v = state.strategy_price_data[strategy][idx]
-        return fallback_value if v is None else v
-
-    def build_mark_points_for_strategy(strategy: str, current_strategy_price: float):
-        mark_points = []
-        recent = state.strategies[strategy]["decisions"][-60:]
+        recent = (decisions_view or [])[-60:]
         for d in recent:
+            uid = d["uid"]
             seq = d["seq"]
-            side = d["side"]
+            side = d.get("side", "")
             planned_lots = int(d.get("planned_lots", 0))
             actual_lots = int(d.get("actual_lots", 0))
-            open_time = d["open_time"]
-            tp_time = d["tp_time"]
+            open_time = d.get("open_time", "")
+            tp_time = d.get("tp_time", "")
 
-            open_y = price_at_time_index(strategy, d["open_index"], fallback_value=current_strategy_price)
-            tp_y = price_at_time_index(strategy, d["tp_index"], fallback_value=current_strategy_price)
+            open_y = price_at_ts(price_map, open_time, fallback_last=last_px)
 
-            mark_points.append(
-                {
-                    "name": f"#{seq}",
-                    "coord": [open_time, open_y],
-                    "symbol": "circle",
-                    "symbolSize": 12,
-                    "label": {"formatter": f"#{seq}"},
-                    "itemStyle": {"color": "#66bb6a" if side == "LONG" else "#ef5350", "borderColor": "#fff", "borderWidth": 2},
-                    "meta": {
-                        "kind": "OPEN",
-                        "seq": seq,
-                        "strategy": strategy,
-                        "side": side,
-                        "planned_lots": planned_lots,
-                        "actual_lots": actual_lots,
-                        "open_time": open_time,
-                        "tp_time": tp_time,
-                        "pnl": float(d.get("pnl", 0.0)),
-                    },
-                }
-            )
-            mark_points.append(
-                {
+            mark_points.append({
+                "name": f"#{seq}",
+                "coord": [open_time, open_y],
+                "symbol": "circle",
+                "symbolSize": 12,
+                "label": {"formatter": f"#{seq}"},
+                "itemStyle": {
+                    "color": "#66bb6a" if side == "LONG" else "#ef5350",
+                    "borderColor": "#fff",
+                    "borderWidth": 2
+                },
+                "meta": {
+                    "kind": "OPEN",
+                    "uid": uid,
+                    "seq": seq,
+                    "strategy": strategy,
+                    "side": side,
+                    "planned_lots": planned_lots,
+                    "actual_lots": actual_lots,
+                    "open_time": open_time,
+                    "tp_time": tp_time,
+                    "pnl": float(d.get("pnl", 0.0)),
+                },
+            })
+
+            if tp_time and (tp_time in state.trading_timeaxis):
+                tp_y = price_at_ts(price_map, tp_time, fallback_last=last_px)
+                mark_points.append({
                     "name": f"TP#{seq}",
                     "coord": [tp_time, tp_y],
                     "symbol": "diamond",
@@ -741,6 +666,7 @@ def dashboard():
                     "itemStyle": {"color": "#ffa726", "borderColor": "#fff", "borderWidth": 2},
                     "meta": {
                         "kind": "TP",
+                        "uid": uid,
                         "seq": seq,
                         "strategy": strategy,
                         "side": side,
@@ -750,82 +676,102 @@ def dashboard():
                         "tp_time": tp_time,
                         "pnl": float(d.get("pnl", 0.0)),
                     },
-                }
-            )
+                })
+
+        # avoid overlap: same kind+time => horizontal pixel offset
+        groups = defaultdict(list)
+        for p in mark_points:
+            kind = (p.get("meta") or {}).get("kind", "")
+            t = (p.get("coord") or ["", None])[0]
+            groups[(kind, t)].append(p)
+
+        dx_step = 14
+        for (_, _), pts in groups.items():
+            if len(pts) <= 1:
+                continue
+            mid = (len(pts) - 1) / 2.0
+            for i, p in enumerate(pts):
+                dx = int(round((i - mid) * dx_step))
+                p["symbolOffset"] = [dx, 0]
+                p.setdefault("label", {})
+                p["label"]["offset"] = [dx, -10]
+
         return mark_points
 
-    async def update_ticker():
-        current_time = state.get_current_time_slot()
-        hour, minute = map(int, current_time.split(":"))
-        is_pre_decision_time = (hour < 11) or (hour == 13 and minute < 30)
+    async def refresh_ui_only():
+        async with state_lock:
+            payload = state.trade_state
 
-        # 1) price + pnl
-        state.simulate_tick_update_price(is_pre_decision_time=is_pre_decision_time)
-        state.simulate_tick_update_trade_pnl(is_pre_decision_time=is_pre_decision_time)
-        state.recompute_strategy_metrics()
+            # --------------------------
+            # HUD (trust upstream)
+            # --------------------------
+            if payload and payload.get("timestamp"):
+                lbl_last_update.text = str(payload.get("timestamp"))
+            else:
+                lbl_last_update.text = "-"
 
-        # 2) HUD
-        equity = state.get_equity()
-        exposure = state.get_total_exposure()
-        total_pnl = state.get_total_unrealized_pnl()
-        risk = state.get_risk_ratio()
+            global_pnl = float((payload or {}).get("global_pnl", 0.0))
+            global_exposure_lots = float((payload or {}).get("global_exposure", 0.0))
 
-        lbl_equity.text = f"${equity:,.2f}"
-        lbl_exposure.text = f"${exposure:,.0f}"
-        lbl_total_pnl.text = f"${total_pnl:+.2f}"
-        lbl_risk.text = f"{risk:.2f}x"
+            # Equity is not provided upstream; display a derived figure (balance + global_pnl)
+            equity = float(state.balance) + global_pnl
 
-        hud_pnl_color = "text-green-400" if total_pnl >= 0 else "text-red-400"
-        lbl_total_pnl.classes(remove="text-green-400 text-red-400", add=hud_pnl_color)
+            lbl_equity.text = f"${equity:,.2f}"
+            lbl_exposure.text = f"{global_exposure_lots}"
+            lbl_total_pnl.text = f"${global_pnl:+.2f}"
+            lbl_total_pnl.classes(remove="text-green-400 text-red-400", add=("text-red-400" if global_pnl >= 0 else "text-green-400"))
 
-        risk_color = "text-green-400" if risk < 1.0 else "text-orange-400" if risk < 2.0 else "text-red-400"
-        lbl_risk.classes(remove="text-green-400 text-orange-400 text-red-400", add=risk_color)
+            # --------------------------
+            # Build per-market view models
+            # --------------------------
+            ic = (payload or {}).get("ic_market") or {}
+            im = (payload or {}).get("im_market") or {}
 
-        # 3) strategy pnl
-        for sname in ["IC", "IM"]:
-            spnl = float(state.strategies[sname]["pnl"])
-            lbl = strategy_ui[sname]["pnl_label"]
-            lbl.text = f"${spnl:+.2f}"
-            lbl.classes(remove="text-red-400 text-green-400 text-grey-4", add=pnl_class(spnl))
+            ic_pq = ic.get("price_queue") or []
+            im_pq = im.get("price_queue") or []
 
-        # 4) create decision + trades (integer-conserved)
-        if state.is_decision_time() and random.random() < 0.65:
-            strategy_name = random.choice(["IC", "IM"])
-            side = random.choice(["LONG", "SHORT"])
-            planned_lots = random.randint(1, 10)
-            open_time = state.get_current_time_slot()
-            tp_time = "13:30" if strategy_name == "IC" else "14:30"
+            ic_series = build_series_from_price_queue(ic_pq, state.trading_timeaxis)
+            im_series = build_series_from_price_queue(im_pq, state.trading_timeaxis)
 
-            seq = state.add_decision(strategy=strategy_name, planned_lots=planned_lots, side=side, open_time=open_time, tp_time=tp_time)
-            state.add_k_trades_at_decision_creation(strategy=strategy_name, decision_seq=seq, planned_lots=planned_lots, side=side, open_time=open_time)
+            ic_decisions_view = build_decision_view(ic.get("decisions") or [], "IC")
+            im_decisions_view = build_decision_view(im.get("decisions") or [], "IM")
 
-            ui.notify(f"{strategy_name} Decision Added: #{seq} {side} planned={planned_lots}", type="positive")
+            # Strategy "PnL" labels: use upstream total_pnl if present; otherwise 0
+            ic_total_pnl = float(ic.get("total_pnl", 0.0))
+            im_total_pnl = float(im.get("total_pnl", 0.0))
 
-        # 5) chart refresh
-        state.update_strategy_price_at_current_time()
-        ic_price = float(state.current_price["IC"])
-        im_price = float(state.current_price["IM"])
+            for sname, spnl in [("IC", ic_total_pnl), ("IM", im_total_pnl)]:
+                lbl = strategy_ui[sname]["pnl_label"]
+                lbl.text = f"${spnl:+.2f}"
+                lbl.classes(remove="text-red-400 text-green-400 text-grey-4", add=pnl_class(spnl))
 
-        ic_chart.options["series"][0]["data"] = [v if v is not None else None for v in state.strategy_price_data["IC"]]
-        ic_chart.options["series"][0]["markPoint"]["data"] = build_mark_points_for_strategy("IC", ic_price)
-        ic_chart.update()
+            # --------------------------
+            # Chart refresh
+            # --------------------------
+            ic_chart.options["series"][0]["data"] = ic_series
+            ic_chart.options["series"][0]["markPoint"]["data"] = build_mark_points_for_strategy(
+                "IC", ic_decisions_view, ic_pq
+            )
+            ic_chart.update()
 
-        im_chart.options["series"][0]["data"] = [v if v is not None else None for v in state.strategy_price_data["IM"]]
-        im_chart.options["series"][0]["markPoint"]["data"] = build_mark_points_for_strategy("IM", im_price)
-        im_chart.update()
+            im_chart.options["series"][0]["data"] = im_series
+            im_chart.options["series"][0]["markPoint"]["data"] = build_mark_points_for_strategy(
+                "IM", im_decisions_view, im_pq
+            )
+            im_chart.update()
 
-        # 6) decisions UI refresh
-        sync_strategy_decisions(max_keep=30)
+            # --------------------------
+            # Decisions UI refresh
+            # --------------------------
+            sync_strategy_decisions({"IC": ic_decisions_view, "IM": im_decisions_view}, max_keep=30)
 
-        # 7) advance time
-        state.advance_time()
-
-    ui.timer(3.0, update_ticker)
+    # Refresh once per second
+    ui.timer(1.0, refresh_ui_only)
 
 
 def main():
     ui.run(
-        title="NiceGUI Trading Dashboard (Decision+Trade Columns in English)",
+        title="NiceGUI Trading Dashboard (Snapshot TradeState)",
         dark=True,
         reload=False,
         show=True,
