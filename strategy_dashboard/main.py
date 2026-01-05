@@ -13,7 +13,6 @@ from collections import defaultdict
 # ==========================================
 class TradingState:
     def __init__(self):
-        self.balance = 100000.0
         self.trading_timeaxis = self.generate_trading_timeaxis()
         self.current_time_index = 0
         self.trade_state: Optional[Dict[str, Any]] = None
@@ -121,6 +120,7 @@ async def post_trade_state(payload: dict = Body(...)):
     gpnl = payload.get("global_pnl")
     gex = payload.get("global_exposure")
     print(f"[POST trade_state] ts={ts} global_pnl={gpnl} global_exposure={gex}")
+    print(payload)
     return JSONResponse(content={"ok": True}, status_code=200)
 
 
@@ -130,6 +130,11 @@ async def post_trade_state(payload: dict = Body(...)):
 def make_chart_options(strategy: str):
     return {
         "backgroundColor": "transparent",
+        "animation": False,
+        "animationDuration": 0,
+        "animationDurationUpdate": 0,
+        "animationEasing": "linear",
+        "animationEasingUpdate": "linear",
         "tooltip": {
             "show": True,
             "trigger": "item",
@@ -190,7 +195,13 @@ def make_chart_options(strategy: str):
                 </div>`;
             }""",
         },
-        "grid": {"left": "3%", "right": "4%", "bottom": "10%", "containLabel": True},
+        "grid": {
+            "top": 10,
+            "left": "3%",
+            "right": "4%",
+            "bottom": "10%",
+            "containLabel": True,
+        },
         "xAxis": {
             "type": "category",
             "data": state.trading_timeaxis,
@@ -215,22 +226,6 @@ def make_chart_options(strategy: str):
                 "areaStyle": {"opacity": 0.08},
                 "itemStyle": {"color": "#5898d4"},
                 "data": [None] * len(state.trading_timeaxis),
-                "markLine": {
-                    "silent": True,
-                    "symbol": "none",
-                    "lineStyle": {"color": "rgba(255, 167, 38, 0.6)", "width": 2, "type": "dashed"},
-                    "label": {
-                        "show": True,
-                        "position": "start",
-                        "formatter": "{b}",
-                        "color": "rgba(255, 167, 38, 0.9)",
-                        "fontSize": 10,
-                        "backgroundColor": "rgba(255, 167, 38, 0.05)",
-                        "padding": [2, 5],
-                        "borderRadius": 2,
-                    },
-                    "data": [{"name": "Trade Start", "xAxis": "11:00"}, {"name": "TP Start", "xAxis": "13:30"}],
-                },
                 # 恢复旧版：markPoint 默认 label 样式（双保险）
                 "markPoint": {
                     "symbolSize": 12,
@@ -254,190 +249,216 @@ def make_chart_options(strategy: str):
 
 @ui.page("/")
 def dashboard():
+    client = ui.context.client
     ui.colors(primary="#5898d4", secondary="#26a69a", accent="#ef5350")
     ui.query("body").style("background-color: #121212; color: #e0e0e0")
 
     ui.add_head_html("""
     <style>
-      .decision-header-row {
-        width: 100%;
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        white-space: nowrap;
-      }
-      .dh-col { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; font-size: 12px; }
-
-      .dh-id   { width: 90px;  text-align: right; }
-      .dh-side { width: 90px;  text-align: center; }
-      .dh-plan { width: 110px; text-align: right; }
-      .dh-act  { width: 110px; text-align: right; }
-      .dh-open { width: 90px;  text-align: center; }
-      .dh-tp   { width: 90px;  text-align: center; }
-      .dh-pnl  { margin-left: auto; width: 120px; text-align: right; font-weight: 700; }
-
-      .dh-head { color: #9e9e9e; font-weight: 700; letter-spacing: 0.5px; }
-      .dh-val-muted { color: #bdbdbd; }
-      .dh-val-main { color: #e0e0e0; }
-
-      .decisions-header-bar {
-        width: 100%;
-        padding: 6px 8px;
-        border: 1px solid #2d2d2d;
-        border-radius: 6px;
-        background: rgba(255,255,255,0.03);
-      }
+    .decision-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;}
+    .decision-block{position:relative;height:60px;border-radius:8px;background:rgba(255,255,255,0.06);border:2px solid #2d2d2d;padding:6px 10px;overflow:hidden;}
+    .decision-block.dec-long{border-color:#ef5350;}
+    .decision-block.dec-short{border-color:#66bb6a;}
+    .db-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace;}
+    .db-id{position:absolute;left:10px;top:6px;font-size:15px;font-weight:900;color:#f2f2f2;}
+    .db-open{position:absolute;right:10px;top:6px;font-size:14px;color:#cfcfcf;}
+    .db-vol{position:absolute;left:10px;bottom:6px;font-size:14px;color:#cfcfcf;}
+    .db-pnl{position:absolute;right:10px;bottom:6px;font-size:16px;font-weight:900;}
+    .strategy-hud{display:flex;align-items:flex-end;gap:28px;}
+    .hud-box{display:flex;flex-direction:column;gap:2px;}
+    .hud-box-title{font-size:12px;letter-spacing:1px;color:rgba(255,255,255,0.55);}
+    .hud-box-value{font-size:28px;line-height:28px;font-weight:900;color:inherit;}
+    .pnl-pos{color:#ef5350!important;}
+    .pnl-neg{color:#66bb6a!important;}
+    .pnl-zero{color:rgba(255,255,255,0.80)!important;}
+    .tp-check{
+        margin-left:6px;
+        font-size:12px;
+        font-weight:900;
+        color:rgba(255,255,255,0.70);
+        line-height:1;
+    }
+    .db-qtip,.db-qtip .q-tooltip,.db-qtip .q-tooltip__content{
+        background:transparent!important;
+        padding:0!important;
+        margin:0!important;
+        border:none!important;
+        box-shadow:none!important;
+        border-radius:0!important;
+        filter:none!important;
+    }
+    .db-tip{
+        min-width:220px;max-width:340px;
+        padding:10px 12px;
+        border-radius:10px;
+        background:rgba(120,120,120);
+        border:none;
+        box-shadow:0 4px 10px rgba(0,0,0,0.22);
+    }
+    .db-tip-title{font-size:12px;font-weight:900;color:rgba(255,255,255,0.92);margin-bottom:6px;}
+    .db-tip-grid{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:baseline;}
+    .db-tip-k{font-size:11px;letter-spacing:.6px;color:rgba(255,255,255,0.65);white-space:nowrap;}
+    .db-tip-v{font-size:12px;color:rgba(255,255,255,0.92);text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
     </style>
     """)
 
     def pnl_class(v: float) -> str:
         if v > 0:
-            return "text-red-400"
+            return "pnl-pos"
         if v < 0:
-            return "text-green-400"
-        return "text-grey-4"
-
-    OPEN_LABEL_STYLE = {
-        "show": True,
-        "color": "#fff",
-        "fontSize": 9,
-        "fontWeight": "bold",
-        "backgroundColor": "rgba(0,0,0,0.78)",
-        "borderColor": "#333",
-        "borderWidth": 1,
-        "borderRadius": 4,
-        "padding": [3, 6],
-    }
-    TP_LABEL_STYLE = dict(OPEN_LABEL_STYLE)
+            return "pnl-neg"
+        return "pnl-zero"
 
     # --------------------------
     # HUD
     # --------------------------
-    with ui.row().classes("w-full justify-between items-center q-pa-md bg-grey-9 shadow-2"):
-        with ui.row().classes("items-center gap-4"):
+    with ui.row().classes("w-full items-center q-pa-md bg-grey-9 shadow-2"):
+        # Left group: icon + title + pnl + exposure
+        with ui.row().classes("items-center gap-6"):
             ui.icon("monitor_heart", size="32px", color="primary")
             ui.label("QUANT OBSERVER").classes("text-h5 text-bold")
 
-        with ui.row().classes("gap-10"):
             with ui.column().classes("items-end gap-0"):
-                ui.label("LAST UPDATE").classes("text-caption text-grey")
-                lbl_last_update = ui.label("-").classes("text-h6 font-mono")
-
-            with ui.column().classes("items-end gap-0"):
-                ui.label("TOTAL EQUITY").classes("text-caption text-grey")
-                lbl_equity = ui.label("$0.00").classes("text-h6 font-mono")
-
-            with ui.column().classes("items-end gap-0"):
-                ui.label("TOTAL EXPOSURE").classes("text-caption text-grey")
+                ui.label("GLOBAL EXPOSURE").classes("text-caption text-grey")
                 lbl_exposure = ui.label("0 lots").classes("text-h6 font-mono")
-
+            
             with ui.column().classes("items-end gap-0"):
                 ui.label("GLOBAL PnL").classes("text-caption text-grey")
                 lbl_total_pnl = ui.label("$0.00").classes("text-h6 text-bold font-mono")
 
+        # Spacer: push right content to far right
+        ui.element("div").classes("flex-grow")
+
+        # Right group: last update
+        with ui.column().classes("items-end gap-0"):
+            ui.label("LAST UPDATE").classes("text-caption text-grey")
+            lbl_last_update = ui.label("-").classes("text-h6 font-mono")
+
     # --------------------------
     # Charts
     # --------------------------
-    with ui.row().classes("w-full q-mt-md gap-4"):
-        with ui.card().classes("w-1/2 h-64 bg-grey-10 no-shadow border border-gray-800"):
-            ui.label("IC Price").classes("text-subtitle2 text-grey q-pa-sm")
-            ic_chart = ui.echart(options=make_chart_options("IC")).classes("w-full h-full")
-
-        with ui.card().classes("w-1/2 h-64 bg-grey-10 no-shadow border border-gray-800"):
-            ui.label("IM Price").classes("text-subtitle2 text-grey q-pa-sm")
-            im_chart = ui.echart(options=make_chart_options("IM")).classes("w-full h-full")
+    with ui.row().classes("w-full q-mt-md gap-4"):      
+        with ui.card().classes("flex flex-col flex-1 min-w-0 bg-grey-10 no-shadow border border-gray-800").style("height: 50vh;"):
+            ui.label("IC Price").classes("text-caption text-grey q-px-sm q-pt-xs q-mb-none")
+            ic_chart = ui.echart(options=make_chart_options("IC")).classes("w-full flex-1")
+        
+        with ui.card().classes("flex flex-col flex-1 min-w-0 bg-grey-10 no-shadow border border-gray-800").style("height: 50vh;"):
+            ui.label("IM Price").classes("text-caption text-grey q-px-sm q-pt-xs q-mb-none")
+            im_chart = ui.echart(options=make_chart_options("IM")).classes("w-full flex-1")
 
     # --------------------------
     # Strategy cards + decisions
     # --------------------------
-    cards_container = ui.column().classes("w-full q-mt-md gap-4")
+    ui.label("STRATEGY CARDS").classes("text-subtitle2 text-grey q-mb-xs")
+    cards_container = ui.row().classes("w-full q-mt-md gap-4")
 
     strategy_ui = {
-        "IC": {"pnl_label": None, "decisions_container": None, "header_bar": None, "rows": []},
-        "IM": {"pnl_label": None, "decisions_container": None, "header_bar": None, "rows": []},
+        "IC": {"pnl_label": None, "exp_label": None, "decisions_container": None},
+        "IM": {"pnl_label": None, "exp_label": None, "decisions_container": None},
     }
-
-    def build_decisions_header_bar():
-        bar = ui.element("div").classes("decisions-header-bar")
-        with bar:
-            row = ui.element("div").classes("decision-header-row")
-            with row:
-                ui.label("dec_id").classes("dh-col dh-id dh-head")
-                ui.label("direction").classes("dh-col dh-side dh-head")
-                ui.label("planned_vol").classes("dh-col dh-plan dh-head")
-                ui.label("traded_vol").classes("dh-col dh-act dh-head")
-                ui.label("open_time").classes("dh-col dh-open dh-head")
-                ui.label("tp_time").classes("dh-col dh-tp dh-head")
-                ui.label("pnl").classes("dh-col dh-pnl dh-head")
-        return bar
 
     def build_strategy_cards():
         with cards_container:
-            ui.label("STRATEGY CARDS").classes("text-subtitle2 text-grey q-mb-xs")
-
             for sname in ["IC", "IM"]:
-                with ui.card().classes("w-full bg-grey-9 border-l-4 border-l-grey-7 p-0"):
-                    with ui.row().classes("w-full justify-between items-center q-pa-md"):
-                        ui.label(f"{sname} Market").classes("text-bold")
-                        lbl_spnl = ui.label("$+0.00").classes("text-lg font-mono text-bold text-grey-4")
+                with ui.card().classes("flex-1 min-w-0 bg-grey-9 border-l-4 border-l-grey-7 p-0"):
+                    with ui.row().classes("w-full items-center q-pa-md gap-4"):
+                        ui.label(f"{sname} Market").classes("text-h5 text-bold")
 
-                    decisions_container = ui.column().classes("w-full q-pa-sm gap-2")
-                    with decisions_container:
-                        header_bar = build_decisions_header_bar()
+                        with ui.element("div").classes("strategy-hud"):
+                            with ui.element("div").classes("hud-box"):
+                                ui.label("EXPOSURE").classes("hud-box-title db-mono")
+                                lbl_exp = ui.label("0.0 lots").classes("hud-box-value db-mono")
+
+                            with ui.element("div").classes("hud-box"):
+                                ui.label("PnL").classes("hud-box-title db-mono")
+                                lbl_spnl = ui.label("$+0.00").classes("hud-box-value db-mono")
+
+                        ui.element("div").classes("flex-grow")
+
+                    decisions_container = ui.element("div").classes("w-full q-pa-sm decision-grid")
 
                 strategy_ui[sname]["pnl_label"] = lbl_spnl
+                strategy_ui[sname]["exp_label"] = lbl_exp
                 strategy_ui[sname]["decisions_container"] = decisions_container
-                strategy_ui[sname]["header_bar"] = header_bar
+
 
     build_strategy_cards()
+    
+    def rebuild_strategy_decisions_from_payload(sname: str, payload_market: Dict[str, Any]) -> None:
+        """
+        FULL REBUILD from payload decisions into decision blocks.
 
-    def rebuild_strategy_decisions_from_payload(sname: str, payload_market: Dict[str, Any], max_keep: int = 30) -> None:
+        - Border color: LONG red / SHORT green (dec-long / dec-short)
+        - PnL text color: profit red / loss green (pnl_class)
+        - TP state: ✓ inline after decision id
+        - Hover: Quasar tooltip styled like ECharts (dark box + key/value grid)
         """
-        FULL REBUILD from raw payload decisions:
-        - seq is computed per-market starting from 1
-        - no build_decision_view; formatting happens here
-        """
+        def _fmt_ts(ts: Any) -> str:
+            if not ts:
+                return "-"
+            return str(ts).replace("T", " ")
+
         ui_ref = strategy_ui[sname]
         container = ui_ref["decisions_container"]
+        decisions = payload_market.get("decisions") or []
 
-        decisions = (payload_market.get("decisions") or [])[-max_keep:]
-
-        # delete previous rows
-        old_rows = ui_ref.get("rows") or []
-        for el in old_rows:
-            try:
-                el.delete()
-            except Exception:
-                pass
-        ui_ref["rows"] = []
+        container.clear()
 
         with container:
-            for seq, d in enumerate(decisions, start=1):
+            for d in decisions:
                 dec_id = int(d.get("dec_id", 0))
-                direction = str(d.get("direction", ""))
+                direction = str(d.get("direction", "")).upper()  # LONG / SHORT
                 planned_vol = int(d.get("planned_vol", 0))
                 traded_vol = int(d.get("traded_vol", 0))
                 open_hhmm = iso_to_hhmm(d.get("open_time"))
-                tp_hhmm = iso_to_hhmm(d.get("tp_time"))
                 pnl = float(d.get("pnl", 0.0))
+                unrealized_pnl = float(d.get("unrealized_pnl", 0.0))
+                status = str(d.get("status") or "-")
+                tp_time = d.get("tp_time")
+                is_tp = tp_time is not None
 
-                anchor_id = f"dec-{sname}-{dec_id}"
-                wrapper = ui.element("div").props(f'id="{anchor_id}"').classes(
-                    "w-full bg-grey-10 border border-gray-800 rounded q-pa-xs"
-                )
-                ui_ref["rows"].append(wrapper)
+                side_cls = "dec-long" if direction == "LONG" else "dec-short"
 
-                with wrapper:
-                    row = ui.element("div").classes("decision-header-row")
-                    with row:
-                        ui.label(f"{dec_id}").classes("dh-col dh-id dh-val-main")
-                        ui.label(direction).classes("dh-col dh-side dh-val-main")
-                        ui.label(f"{planned_vol}").classes("dh-col dh-plan dh-val-muted")
-                        ui.label(f"{traded_vol}").classes("dh-col dh-act dh-val-muted")
-                        ui.label(open_hhmm).classes("dh-col dh-open dh-val-muted")
-                        ui.label(tp_hhmm).classes("dh-col dh-tp dh-val-muted")
-                        ui.label(f"{pnl:+.2f}").classes(f"dh-col dh-pnl {pnl_class(pnl)}")
+                with ui.element("div").classes(f"decision-block {side_cls}") as block:
+                    # Custom tooltip (ECharts-like)
+                    with ui.tooltip().classes("db-qtip"):
+                        with ui.element("div").classes("db-tip db-mono"):
+                            ui.label(f"{sname}  #{dec_id}{' ✓' if is_tp else ''}").classes("db-tip-title")
+                            with ui.element("div").classes("db-tip-grid"):
+                                ui.label("Direction").classes("db-tip-k")
+                                ui.label(direction or "-").classes("db-tip-v")
 
+                                ui.label("Status").classes("db-tip-k")
+                                ui.label(status).classes("db-tip-v")
+
+                                ui.label("Planned Vol").classes("db-tip-k")
+                                ui.label(str(planned_vol)).classes("db-tip-v")
+
+                                ui.label("Traded Vol").classes("db-tip-k")
+                                ui.label(str(traded_vol)).classes("db-tip-v")
+
+                                ui.label("Open Time").classes("db-tip-k")
+                                ui.label(_fmt_ts(d.get("open_time"))).classes("db-tip-v")
+
+                                ui.label("TP Time").classes("db-tip-k")
+                                ui.label(_fmt_ts(tp_time)).classes("db-tip-v")
+
+                                ui.label("PnL").classes("db-tip-k")
+                                ui.label(f"{pnl:+.2f}").classes(f"db-tip-v {pnl_class(pnl)}")
+
+                                ui.label("Unrealized").classes("db-tip-k")
+                                ui.label(f"{unrealized_pnl:+.2f}").classes(f"db-tip-v {pnl_class(unrealized_pnl)}")
+
+                    # ID + ✓ inline (no overlap)
+                    with ui.row().classes("db-id db-mono items-center"):
+                        ui.label(f"#{dec_id}")
+                        if is_tp:
+                            ui.label("✓").classes("tp-check")
+
+                    ui.label(open_hhmm).classes("db-open db-mono")
+                    ui.label(f"{planned_vol} lots").classes("db-vol db-mono")
+                    ui.label(f"{pnl:+.2f}").classes(f"db-pnl db-mono {pnl_class(pnl)}")
+                
     def build_mark_points_for_strategy_from_payload(strategy: str,
                                                 payload_market: Dict[str, Any],
                                                 price_queue: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
@@ -473,14 +494,16 @@ def dashboard():
             mark_points.append({
                 "name": f"#{dec_id}",
                 "coord": [open_time, open_y],
-                "symbol": "circle",
-                "symbolSize": 12,
+                "symbol": "triangle",
+                "symbolRotate": 0 if side == "LONG" else 180,
+                "symbolSize": 10,
                 "z": 20,
-                "label": {**OPEN_LABEL_STYLE, "formatter": f"#{dec_id}"},
+                "label": {"show": False},
                 "itemStyle": {
-                    "color": "#66bb6a" if side == "LONG" else "#ef5350",
-                    "borderColor": "#fff",
-                    "borderWidth": 2
+                    "color": "#66bb6a" if side == "SHORT" else "#ef5350",
+                    "opacity": 1.0,
+                    "borderColor": "#000000",
+                    "borderWidth": 1.0,
                 },
                 "meta": {
                     "kind": "OPEN",
@@ -500,20 +523,22 @@ def dashboard():
                 mark_points.append({
                     "name": f"TP#{dec_id}",
                     "coord": [tp_time, tp_y],
-                    "symbol": "diamond",
-                    "symbolSize": 14,
+                    "symbol": "triangle",
+                    "symbolRotate": 0 if side == "SHORT" else 180,
+                    "symbolSize": 10,
                     "z": 30,  # TP on top
-                    "label": {**TP_LABEL_STYLE, "formatter": f"TP#{dec_id}"},
+                    "label": {"show": False},
                     "itemStyle": {
-                        "color": "#66bb6a" if side == "LONG" else "#ef5350", 
-                        "borderColor": "#fff", 
-                        "borderWidth": 2
+                        "color": "#66bb6a" if side == "LONG" else "#ef5350",
+                        "opacity": 1.0,
+                        "borderColor": "#ffffff",
+                        "borderWidth": 1.0,
                     },
                     "meta": {
                         "kind": "TP",
                         "dec_id": dec_id,
                         "strategy": strategy,
-                        "side": side,
+                        "side": "SHORT" if side == "LONG" else "LONG",
                         "planned_vol": planned_vol,
                         "traded_vol": traded_vol,
                         "open_time": open_time,
@@ -552,6 +577,9 @@ def dashboard():
         return mark_points
 
     async def refresh_ui_only():
+        if not client.connected:
+            return
+        
         async with state_lock:
             payload = state.trade_state or {}
 
@@ -560,9 +588,7 @@ def dashboard():
 
             global_pnl = float(payload.get("global_pnl", 0.0))
             global_exposure_lots = float(payload.get("global_exposure", 0.0))
-            equity = float(state.balance) + global_pnl
 
-            lbl_equity.text = f"${equity:,.2f}"
             lbl_exposure.text = f"{global_exposure_lots} lots"
             lbl_total_pnl.text = f"${global_pnl:+.2f}"
             lbl_total_pnl.classes(
@@ -582,12 +608,17 @@ def dashboard():
             # Strategy PnL labels (trust upstream total_pnl)
             ic_total_pnl = float(ic.get("total_pnl", 0.0))
             im_total_pnl = float(im.get("total_pnl", 0.0))
+            ic_exp = float(ic.get("net_exposure", 0.0))
+            im_exp = float(im.get("net_exposure", 0.0))
 
-            for sname, spnl in [("IC", ic_total_pnl), ("IM", im_total_pnl)]:
+            for sname, spnl, exp in [("IC", ic_total_pnl, ic_exp), ("IM", im_total_pnl, im_exp)]:
                 lbl = strategy_ui[sname]["pnl_label"]
                 lbl.text = f"${spnl:+.2f}"
-                lbl.classes(remove="text-red-400 text-green-400 text-grey-4", add=pnl_class(spnl))
+                lbl.classes(remove="pnl-pos pnl-neg pnl-zero")
+                lbl.classes(add=pnl_class(spnl))
 
+                strategy_ui[sname]["exp_label"].text = f"{exp:g} lots"
+            
             # Charts
             ic_chart.options["series"][0]["data"] = ic_series
             ic_chart.options["series"][0]["markPoint"]["data"] = build_mark_points_for_strategy_from_payload("IC", ic, ic_pq)
@@ -598,10 +629,11 @@ def dashboard():
             im_chart.update()
 
             # Decisions (FULL REBUILD, direct payload formatting)
-            rebuild_strategy_decisions_from_payload("IC", ic, max_keep=30)
-            rebuild_strategy_decisions_from_payload("IM", im, max_keep=30)
+            rebuild_strategy_decisions_from_payload("IC", ic)
+            rebuild_strategy_decisions_from_payload("IM", im)
 
-    ui.timer(1.0, refresh_ui_only)
+    timer = ui.timer(2.0, refresh_ui_only)
+    client.on_disconnect(lambda: timer.cancel())
 
 
 def main():
