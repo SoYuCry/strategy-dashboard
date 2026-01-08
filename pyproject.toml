@@ -16,6 +16,11 @@ dev = [
     "pytest>=7.4.0",
     "pytest-cov>=4.1.0",
     "ruff",
+    "playwright>=1.57.0",
+    "pytest-playwright>=0.7.2",
+    "selenium>=4.39.0",
+    "pytest-selenium>=4.1.0",
+    "webdriver-manager>=4.0.2",
 ]
 
 [build-system]

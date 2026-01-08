@@ -9,3 +9,6 @@ dist/
 .vscode/
 
 .env
+
+# Test results
+tests/screenshots/

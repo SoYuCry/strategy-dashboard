@@ -5,6 +5,7 @@ import asyncio
 from datetime import datetime
 from typing import Optional, Dict, Any, List
 from collections import defaultdict
+from loguru import logger
 
 
 # ==========================================
@@ -14,7 +15,6 @@ from collections import defaultdict
 class TradingState:
     def __init__(self):
         self.trading_timeaxis = self.generate_trading_timeaxis()
-        self.current_time_index = 0
         self.trade_state: Optional[Dict[str, Any]] = None
 
     def generate_trading_timeaxis(self) -> List[str]:
@@ -88,41 +88,9 @@ def last_price_from_queue(price_queue: List[Dict[str, Any]]) -> float:
     last = price_queue[-1] or {}
     px = last.get("price")
     return float(px) if px is not None else 0.0
-
-
-def price_at_ts(price_map: Dict[str, float], ts: str, fallback_last: float) -> float:
-    if not ts:
-        return fallback_last
-    v = price_map.get(ts)
-    return float(v) if v is not None else fallback_last
-
-def update_time_index_from_payload(payload: Dict[str, Any]) -> None:
-    """
-    New payload format:
-      price_queue item: {"ts_idx": int, "price": float}
-
-    Use max ts_idx among IC/IM as current_time_index.
-    """
-    latest_idx: Optional[int] = None
-    for key in ("ic_market", "im_market"):
-        market = payload.get(key) or {}
-        pq = market.get("price_queue") or []
-        for item in pq:
-            idx = item.get("ts_idx")
-            if idx is None:
-                continue
-            try:
-                idx_i = int(idx)
-            except Exception:
-                continue
-            latest_idx = idx_i if (latest_idx is None or idx_i > latest_idx) else latest_idx
-
-    if latest_idx is not None:
-        state.current_time_index = int(latest_idx)
         
 def apply_payload_to_state(payload: Dict[str, Any]) -> None:
     state.trade_state = payload
-    update_time_index_from_payload(payload)
 
 
 # ==========================================
@@ -136,8 +104,8 @@ async def post_trade_state(payload: dict = Body(...)):
     ts = payload.get("timestamp")
     gpnl = payload.get("global_pnl")
     gex = payload.get("global_exposure")
-    print(f"[POST trade_state] ts={ts} global_pnl={gpnl} global_exposure={gex}")
-    print(payload)
+    logger.info(f"[API] Received trade_state update: ts={ts} global_pnl={gpnl} global_exposure={gex}")
+    logger.debug(payload)
     return JSONResponse(content={"ok": True}, status_code=200)
 
 
@@ -267,28 +235,39 @@ def make_chart_options(strategy: str):
 @ui.page("/")
 def dashboard():
     client = ui.context.client
+    dm = ui.dark_mode()
+    dm.enable() # 默认开启深色模式
+    # 移除硬编码的 body 样式，让 dark_mode 自动管理背景
     ui.colors(primary="#5898d4", secondary="#26a69a", accent="#ef5350")
-    ui.query("body").style("background-color: #121212; color: #e0e0e0")
 
     ui.add_head_html("""
     <style>
-    .decision-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;}
-    .decision-block{position:relative;height:60px;border-radius:8px;background:rgba(255,255,255,0.06);border:2px solid #2d2d2d;padding:6px 10px;overflow:hidden;}
+    /* 让决策块在不同模式下都有合理的透明度或背景 */
+    .decision-block{position:relative;height:56px;border-radius:6px;background:rgba(120,120,120,0.1);border:2px solid #666;padding:4px 8px;overflow:hidden;}
     .decision-block.dec-abnormal{background: rgba(255, 152, 0, 0.18);box-shadow: 0 6px 16px rgba(255, 152, 0, 0.22);}
-    .decision-block.dec-long{border-color:#ef5350;}
-    .decision-block.dec-short{border-color:#66bb6a;}
-    .db-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace;}
-    .db-id{position:absolute;left:10px;top:6px;font-size:15px;font-weight:900;color:#f2f2f2;}
-    .db-open{position:absolute;right:10px;top:6px;font-size:14px;color:#cfcfcf;}
-    .db-vol{position:absolute;left:10px;bottom:6px;font-size:14px;color:#cfcfcf;}
-    .db-pnl{position:absolute;right:10px;bottom:6px;font-size:16px;font-weight:900;}
+    /* ...其余样式保持不变... */
+    .decision-grid{display:grid;grid-template-columns:repeat(auto-fill, minmax(120px, 1fr));gap:8px;}
+    .dec-long{border-color:#ef5350!important;}
+    .dec-short{border-color:#66bb6a!important;}
+    .db-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace; white-space: nowrap;}
+    .db-id{position:absolute;left:8px;top:4px;font-size:13px;font-weight:900;}
+    .db-open{position:absolute;right:8px;top:4px;font-size:11px;opacity: 0.8;}
+    .db-vol{position:absolute;left:8px;bottom:4px;font-size:11px;opacity: 0.8;}
+    .db-pnl{position:absolute;right:8px;bottom:4px;font-size:14px;font-weight:900;}
     .strategy-hud{display:flex;align-items:flex-end;gap:28px;}
-    .hud-box{display:flex;flex-direction:column;gap:2px;}
-    .hud-box-title{font-size:12px;letter-spacing:1px;color:rgba(255,255,255,0.55);}
+    /* 适配文字颜色 */
+    .body--dark .db-id { color: #f2f2f2; }
+    .body--light .db-id { color: #333; }
+    .body--dark .db-open, .body--dark .db-vol { color: #cfcfcf; }
+    .body--light .db-open, .body--light .db-vol { color: #666; }
+    
+    .hud-box-title{font-size:12px;letter-spacing:1px;opacity: 0.6;}
     .hud-box-value{font-size:28px;line-height:28px;font-weight:900;color:inherit;}
     .pnl-pos{color:#ef5350!important;}
     .pnl-neg{color:#66bb6a!important;}
-    .pnl-zero{color:rgba(255,255,255,0.80)!important;}
+    .pnl-zero{opacity: 0.8!important;}
+    /* ...existing code... */
+
     .tp-check{
         margin-left:6px;
         font-size:12px;
@@ -317,6 +296,10 @@ def dashboard():
     .db-tip-grid{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:baseline;}
     .db-tip-k{font-size:11px;letter-spacing:.6px;color:rgba(255,255,255,0.65);white-space:nowrap;}
     .db-tip-v{font-size:12px;color:rgba(255,255,255,0.92);text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+    .body--dark .db-tip-title { color: #5898d4; }
+    .body--light .db-tip-title { color: #1976d2; }
+    .body--dark .db-tip-v { color: #f2f2f2; }
+    .body--light .db-tip-v { color: #333; }
     </style>
     """)
 
@@ -330,7 +313,7 @@ def dashboard():
     # --------------------------
     # HUD
     # --------------------------
-    with ui.row().classes("w-full items-center q-pa-md bg-grey-9 shadow-2"):
+    with ui.row().classes("w-full items-center q-pa-md shadow-2 body--dark:bg-grey-9 body--light:bg-white body--light:text-grey-9"):
         # Left group: icon + title + pnl + exposure
         with ui.row().classes("items-center gap-6"):
             ui.icon("monitor_heart", size="32px", color="primary")
@@ -351,20 +334,33 @@ def dashboard():
         # Spacer: push right content to far right
         ui.element("div").classes("flex-grow")
 
-        # Right group: last update
-        with ui.column().classes("items-end gap-0"):
-            ui.label("LAST UPDATE").classes("text-caption text-grey")
-            lbl_last_update = ui.label("-").classes("text-h6 font-mono")
+        # Right group: dark mode toggle + last update
+        with ui.row().classes("items-center gap-4"):
+            def toggle_theme():
+                dm.toggle()
+                for s in ["IC", "IM"]:
+                    if s in strategy_ui and "abnormal_table" in strategy_ui[s]:
+                        strategy_ui[s]["abnormal_table"].props(f'dark={str(dm.value).lower()}')
+                # 触发图表重新绘制以适配背景切换
+                ic_chart.update()
+                im_chart.update()
+
+            with ui.button(icon='dark_mode', on_click=toggle_theme).props('flat round'):
+                ui.tooltip('切换深浅模式')
+
+            with ui.column().classes("items-end gap-0"):
+                ui.label("LAST UPDATE").classes("text-caption text-grey")
+                lbl_last_update = ui.label("-").classes("text-h6 font-mono")
 
     # --------------------------
     # Charts
     # --------------------------
     with ui.row().classes("w-full q-mt-md gap-4"):      
-        with ui.card().classes("flex flex-col flex-1 min-w-0 bg-grey-10 no-shadow border border-gray-800").style("height: 50vh;"):
+        with ui.card().classes("flex flex-col flex-1 min-w-0 body--dark:bg-grey-10 body--light:bg-white no-shadow border body--dark:border-gray-800 body--light:border-grey-3").style("height: 50vh;"):
             ui.label("IC Price").classes("text-caption text-grey q-px-sm q-pt-xs q-mb-none")
             ic_chart = ui.echart(options=make_chart_options("IC")).classes("w-full flex-1")
         
-        with ui.card().classes("flex flex-col flex-1 min-w-0 bg-grey-10 no-shadow border border-gray-800").style("height: 50vh;"):
+        with ui.card().classes("flex flex-col flex-1 min-w-0 body--dark:bg-grey-10 body--light:bg-white no-shadow border body--dark:border-gray-800 body--light:border-grey-3").style("height: 50vh;"):
             ui.label("IM Price").classes("text-caption text-grey q-px-sm q-pt-xs q-mb-none")
             im_chart = ui.echart(options=make_chart_options("IM")).classes("w-full flex-1")
 
@@ -382,7 +378,7 @@ def dashboard():
     def build_strategy_cards():
         with cards_container:
             for sname in ["IC", "IM"]:
-                with ui.card().classes("flex-1 min-w-0 bg-grey-9 border-l-4 border-l-grey-7 p-0"):
+                with ui.card().classes("flex-1 min-w-0 body--dark:bg-grey-9 body--light:bg-white border-l-4 border-l-grey-7 p-0 shadow-sm"):
                     with ui.row().classes("w-full items-center q-pa-md gap-4"):
                         ui.label(f"{sname} Market").classes("text-h5 text-bold")
 
@@ -419,8 +415,9 @@ def dashboard():
                             ],
                             rows=[],
                             row_key="dec_id",
-                        ).classes("w-full bg-grey-10")
-                        abnormal_table.props("dense flat bordered wrap-cells")
+                        ).classes("w-full")
+                        # 初始同步 dark 属性，后续由 handle_toggle 或 refresh 循环动态控制
+                        abnormal_table.props("dense flat bordered wrap-cells dark")
 
                 # ✅ 注册句柄（供刷新逻辑使用）
                 strategy_ui[sname]["pnl_label"] = lbl_spnl
@@ -488,7 +485,7 @@ def dashboard():
                 side_cls = "dec-long" if direction == "LONG" else "dec-short"
                 abn_cls = " dec-abnormal" if is_abnormal else ""
 
-                with ui.element("div").classes(f"decision-block {side_cls}{abn_cls}") as block:
+                with ui.element("div").classes(f"decision-block {side_cls}{abn_cls}"):
                     # Custom tooltip (ECharts-like)
                     with ui.tooltip().classes("db-qtip"):
                         with ui.element("div").classes("db-tip db-mono"):
@@ -729,6 +726,12 @@ def dashboard():
         if not client.connected:
             return
         
+        # 同步表格暗色模式
+        is_dark = dm.value
+        for s in ["IC", "IM"]:
+            if (s in strategy_ui) and ("abnormal_table" in strategy_ui[s]):
+                strategy_ui[s]["abnormal_table"].props(f'dark={str(is_dark).lower()}')
+
         async with state_lock:
             payload = state.trade_state or {}
 
@@ -808,4 +811,6 @@ def main():
 
 
 if __name__ in {"__main__", "__mp_main__"}:
+    # setup logger
+    logger.add("strategy_dashboard.log", rotation="5 MB")
     main()
