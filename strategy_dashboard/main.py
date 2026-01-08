@@ -58,20 +58,29 @@ def iso_to_hhmm(s: Optional[str]) -> str:
     except Exception:
         return ""
 
-
 def build_series_from_price_queue(price_queue: List[Dict[str, Any]], timeaxis: List[str]) -> List[Optional[float]]:
+    """
+    New payload format:
+      price_queue item: {"ts_idx": int, "price": float}
+
+    We fill series by ts_idx directly.
+    """
     series: List[Optional[float]] = [None] * len(timeaxis)
     if not price_queue:
         return series
 
-    idx_map = {t: i for i, t in enumerate(timeaxis)}
     for item in price_queue:
-        ts = item.get("ts")
+        idx = item.get("ts_idx")
         px = item.get("price")
-        if ts in idx_map and px is not None:
-            series[idx_map[ts]] = float(px)
+        if idx is None or px is None:
+            continue
+        try:
+            idx_i = int(idx)
+        except Exception:
+            continue
+        if 0 <= idx_i < len(series):
+            series[idx_i] = float(px)
     return series
-
 
 def last_price_from_queue(price_queue: List[Dict[str, Any]]) -> float:
     if not price_queue:
@@ -87,22 +96,30 @@ def price_at_ts(price_map: Dict[str, float], ts: str, fallback_last: float) -> f
     v = price_map.get(ts)
     return float(v) if v is not None else fallback_last
 
-
 def update_time_index_from_payload(payload: Dict[str, Any]) -> None:
+    """
+    New payload format:
+      price_queue item: {"ts_idx": int, "price": float}
+
+    Use max ts_idx among IC/IM as current_time_index.
+    """
     latest_idx: Optional[int] = None
     for key in ("ic_market", "im_market"):
         market = payload.get(key) or {}
         pq = market.get("price_queue") or []
         for item in pq:
-            ts = item.get("ts")
-            if ts:
-                idx = state.time_to_index(ts)
-                if idx is not None:
-                    latest_idx = idx if (latest_idx is None or idx > latest_idx) else latest_idx
+            idx = item.get("ts_idx")
+            if idx is None:
+                continue
+            try:
+                idx_i = int(idx)
+            except Exception:
+                continue
+            latest_idx = idx_i if (latest_idx is None or idx_i > latest_idx) else latest_idx
+
     if latest_idx is not None:
         state.current_time_index = int(latest_idx)
-
-
+        
 def apply_payload_to_state(payload: Dict[str, Any]) -> None:
     state.trade_state = payload
     update_time_index_from_payload(payload)
@@ -257,6 +274,7 @@ def dashboard():
     <style>
     .decision-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;}
     .decision-block{position:relative;height:60px;border-radius:8px;background:rgba(255,255,255,0.06);border:2px solid #2d2d2d;padding:6px 10px;overflow:hidden;}
+    .decision-block.dec-abnormal{background: rgba(255, 152, 0, 0.18);box-shadow: 0 6px 16px rgba(255, 152, 0, 0.22);}
     .decision-block.dec-long{border-color:#ef5350;}
     .decision-block.dec-short{border-color:#66bb6a;}
     .db-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace;}
@@ -324,7 +342,11 @@ def dashboard():
             
             with ui.column().classes("items-end gap-0"):
                 ui.label("GLOBAL PnL").classes("text-caption text-grey")
-                lbl_total_pnl = ui.label("$0.00").classes("text-h6 text-bold font-mono")
+                lbl_total_pnl = ui.label("0.00").classes("text-h6 text-bold font-mono")
+            
+            with ui.column().classes("items-end gap-0"):
+                ui.label("GLOBAL Currency").classes("text-caption text-grey")
+                lbl_total_currency = ui.label("¥0.00").classes("text-h6 text-bold font-mono")
 
         # Spacer: push right content to far right
         ui.element("div").classes("flex-grow")
@@ -353,10 +375,10 @@ def dashboard():
     cards_container = ui.row().classes("w-full q-mt-md gap-4")
 
     strategy_ui = {
-        "IC": {"pnl_label": None, "exp_label": None, "decisions_container": None},
-        "IM": {"pnl_label": None, "exp_label": None, "decisions_container": None},
+        "IC": {"pnl_label": None, "currency_label": None, "exp_label": None, "decisions_container": None, "abnormal_wrapper": None, "abnormal_table": None,},
+        "IM": {"pnl_label": None, "currency_label": None, "exp_label": None, "decisions_container": None, "abnormal_wrapper": None, "abnormal_table": None,},
     }
-
+    
     def build_strategy_cards():
         with cards_container:
             for sname in ["IC", "IM"]:
@@ -371,32 +393,72 @@ def dashboard():
 
                             with ui.element("div").classes("hud-box"):
                                 ui.label("PnL").classes("hud-box-title db-mono")
-                                lbl_spnl = ui.label("$+0.00").classes("hud-box-value db-mono")
+                                lbl_spnl = ui.label("+0.00").classes("hud-box-value db-mono")
+
+                            with ui.element("div").classes("hud-box"):
+                                ui.label("CURRENCY").classes("hud-box-title db-mono")
+                                lbl_cur = ui.label("¥+0.00").classes("hud-box-value db-mono")
 
                         ui.element("div").classes("flex-grow")
 
+                    # 决策卡片区域
                     decisions_container = ui.element("div").classes("w-full q-pa-sm decision-grid")
 
+                    # ✅ ABNORMAL 表格区域：默认隐藏（只在有 abnormal 时显示）
+                    abn_wrapper = ui.element("div").classes("w-full q-pa-md")
+                    abn_wrapper.visible = False
+
+                    with abn_wrapper:
+                        ui.label("ABNORMAL Decisions").classes("text-subtitle2 text-bold db-mono")
+
+                        # 先给最小列；后续在 rebuild 中用 decision keys 动态重建 columns
+                        abnormal_table = ui.table(
+                            columns=[
+                                {"name": "dec_id", "label": "dec_id", "field": "dec_id", "align": "left", "sortable": True},
+                                {"name": "status", "label": "status", "field": "status", "align": "left"},
+                            ],
+                            rows=[],
+                            row_key="dec_id",
+                        ).classes("w-full bg-grey-10")
+                        abnormal_table.props("dense flat bordered wrap-cells")
+
+                # ✅ 注册句柄（供刷新逻辑使用）
                 strategy_ui[sname]["pnl_label"] = lbl_spnl
                 strategy_ui[sname]["exp_label"] = lbl_exp
+                strategy_ui[sname]["currency_label"] = lbl_cur
                 strategy_ui[sname]["decisions_container"] = decisions_container
+                strategy_ui[sname]["abnormal_wrapper"] = abn_wrapper
+                strategy_ui[sname]["abnormal_table"] = abnormal_table
 
 
     build_strategy_cards()
-    
+
     def rebuild_strategy_decisions_from_payload(sname: str, payload_market: Dict[str, Any]) -> None:
         """
         FULL REBUILD from payload decisions into decision blocks.
 
         - Border color: LONG red / SHORT green (dec-long / dec-short)
+        - ABNORMAL: orange background (dec-abnormal), keep direction border color
         - PnL text color: profit red / loss green (pnl_class)
         - TP state: ✓ inline after decision id
         - Hover: Quasar tooltip styled like ECharts (dark box + key/value grid)
+        - Below cards: ABNORMAL decisions table (only visible if abnormal exists)
+        * Use abnormal_infos dec_id to filter decisions
+        * Columns = all current decision keys (dynamic)
         """
         def _fmt_ts(ts: Any) -> str:
             if not ts:
                 return "-"
             return str(ts).replace("T", " ")
+
+        def _fmt_cell(v: Any) -> Any:
+            if v is None:
+                return "-"
+            if isinstance(v, str):
+                return v.replace("T", " ")
+            if isinstance(v, float):
+                return f"{v:.2f}"
+            return v
 
         ui_ref = strategy_ui[sname]
         container = ui_ref["decisions_container"]
@@ -404,6 +466,9 @@ def dashboard():
 
         container.clear()
 
+        # ---------------------------
+        # decision blocks
+        # ---------------------------
         with container:
             for d in decisions:
                 dec_id = int(d.get("dec_id", 0))
@@ -413,13 +478,17 @@ def dashboard():
                 open_hhmm = iso_to_hhmm(d.get("open_time"))
                 pnl = float(d.get("pnl", 0.0))
                 unrealized_pnl = float(d.get("unrealized_pnl", 0.0))
-                status = str(d.get("status") or "-")
+
+                status = str(d.get("status") or "-").upper()
+                is_abnormal = (status == "ABNORMAL")
+
                 tp_time = d.get("tp_time")
                 is_tp = tp_time is not None
 
                 side_cls = "dec-long" if direction == "LONG" else "dec-short"
+                abn_cls = " dec-abnormal" if is_abnormal else ""
 
-                with ui.element("div").classes(f"decision-block {side_cls}") as block:
+                with ui.element("div").classes(f"decision-block {side_cls}{abn_cls}") as block:
                     # Custom tooltip (ECharts-like)
                     with ui.tooltip().classes("db-qtip"):
                         with ui.element("div").classes("db-tip db-mono"):
@@ -458,14 +527,71 @@ def dashboard():
                     ui.label(open_hhmm).classes("db-open db-mono")
                     ui.label(f"{planned_vol} lots").classes("db-vol db-mono")
                     ui.label(f"{pnl:+.2f}").classes(f"db-pnl db-mono {pnl_class(pnl)}")
+
+        # ---------------------------
+        # abnormal table (only show if abnormal exists)
+        # ---------------------------
+        wrapper = ui_ref.get("abnormal_wrapper")
+        table = ui_ref.get("abnormal_table")
+
+        if wrapper is None or table is None:
+            return
+
+        abnormal_ids = set(payload_market.get("abnormal_infos") or [])
+        abnormal_decisions = []
+        for d in decisions:
+            dec_id = int(d.get("dec_id", 0))
+            if dec_id in abnormal_ids:
+                abnormal_decisions.append(d)
+
+        if not abnormal_decisions:
+            wrapper.visible = False
+            table.rows = []
+            table.update()
+            return
+
+        wrapper.visible = True
+
+        # columns = all keys of current decision
+        sample = abnormal_decisions[0]
+        keys = list(sample.keys())
+
+        prev_names = [c.get("name") for c in (table.columns or [])]
+        if prev_names != keys:
+            table.columns = [
+                {
+                    "name": k,
+                    "label": k,
+                    "field": k,
+                    "align": "left",
+                    "sortable": (k in ("dec_id", "open_time", "tp_time", "pnl", "unrealized_pnl", "planned_vol", "traded_vol", "status", "direction")),
+                }
+                for k in keys
+            ]
+
+        # rows: keep all fields
+        rows = []
+        for d in abnormal_decisions:
+            row = {k: _fmt_cell(d.get(k)) for k in keys}
+            rows.append(row)
+
+        # sort by dec_id
+        rows.sort(key=lambda r: int(r.get("dec_id", 0)))
+
+        table.rows = rows
+        table.update()
                 
     def build_mark_points_for_strategy_from_payload(strategy: str,
                                                 payload_market: Dict[str, Any],
                                                 price_queue: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         """
-        Mark points built directly from payload decisions:
-        - Only identifier is dec_id (no seq)
-        - Tooltip/meta uses dec_id
+        Mark points built directly from payload decisions.
+
+        New payload format:
+        price_queue item: {"ts_idx": int, "price": float}
+
+        - coord x uses HH:MM (because xAxis is category timeaxis)
+        - coord y uses price at that time index if available, else fallback last_px
         - Same-time points stacked vertically:
             order by dec_id asc, OPEN first then TP
         """
@@ -474,12 +600,32 @@ def dashboard():
         decisions = payload_market.get("decisions") or []
         recent = decisions[-60:]
 
-        price_map = {
-            str(p.get("ts")): float(p.get("price"))
-            for p in (price_queue or [])
-            if p.get("ts") and p.get("price") is not None
-        }
+        # Build idx -> price map for quick lookup
+        idx_price_map: Dict[int, float] = {}
+        for p in (price_queue or []):
+            idx = p.get("ts_idx")
+            px = p.get("price")
+            if idx is None or px is None:
+                continue
+            try:
+                idx_i = int(idx)
+                idx_price_map[idx_i] = float(px)
+            except Exception:
+                continue
+
         last_px = last_price_from_queue(price_queue or [])
+
+        def _y_at_hhmm(hhmm: str) -> float:
+            """
+            Convert HH:MM to index via state.time_to_index, then lookup price by idx.
+            """
+            if not hhmm:
+                return last_px
+            idx = state.time_to_index(hhmm)
+            if idx is None:
+                return last_px
+            v = idx_price_map.get(int(idx))
+            return float(v) if v is not None else last_px
 
         for d in recent:
             dec_id = int(d.get("dec_id", 0))
@@ -490,36 +636,39 @@ def dashboard():
             tp_time = iso_to_hhmm(d.get("tp_time"))
             pnl = float(d.get("pnl", 0.0))
 
-            open_y = price_at_ts(price_map, open_time, fallback_last=last_px)
-            mark_points.append({
-                "name": f"#{dec_id}",
-                "coord": [open_time, open_y],
-                "symbol": "triangle",
-                "symbolRotate": 0 if side == "LONG" else 180,
-                "symbolSize": 10,
-                "z": 20,
-                "label": {"show": False},
-                "itemStyle": {
-                    "color": "#66bb6a" if side == "SHORT" else "#ef5350",
-                    "opacity": 1.0,
-                    "borderColor": "#000000",
-                    "borderWidth": 1.0,
-                },
-                "meta": {
-                    "kind": "OPEN",
-                    "dec_id": dec_id,
-                    "strategy": strategy,
-                    "side": side,
-                    "planned_vol": planned_vol,
-                    "traded_vol": traded_vol,
-                    "open_time": open_time,
-                    "tp_time": tp_time,
-                    "pnl": pnl,
-                },
-            })
+            # OPEN point
+            open_y = _y_at_hhmm(open_time)
+            if open_time:  # only plot if x exists
+                mark_points.append({
+                    "name": f"#{dec_id}",
+                    "coord": [open_time, open_y],
+                    "symbol": "triangle",
+                    "symbolRotate": 0 if side == "LONG" else 180,
+                    "symbolSize": 10,
+                    "z": 20,
+                    "label": {"show": False},
+                    "itemStyle": {
+                        "color": "#66bb6a" if side == "SHORT" else "#ef5350",
+                        "opacity": 1.0,
+                        "borderColor": "#000000",
+                        "borderWidth": 1.0,
+                    },
+                    "meta": {
+                        "kind": "OPEN",
+                        "dec_id": dec_id,
+                        "strategy": strategy,
+                        "side": side,
+                        "planned_vol": planned_vol,
+                        "traded_vol": traded_vol,
+                        "open_time": open_time,
+                        "tp_time": tp_time,
+                        "pnl": pnl,
+                    },
+                })
 
+            # TP point (only if tp_time is valid HH:MM on xAxis)
             if tp_time and (tp_time in state.trading_timeaxis):
-                tp_y = price_at_ts(price_map, tp_time, fallback_last=last_px)
+                tp_y = _y_at_hhmm(tp_time)
                 mark_points.append({
                     "name": f"TP#{dec_id}",
                     "coord": [tp_time, tp_y],
@@ -587,13 +736,19 @@ def dashboard():
             lbl_last_update.text = str(payload.get("timestamp") or "-")
 
             global_pnl = float(payload.get("global_pnl", 0.0))
+            global_currency = float(payload.get("global_currency", 0.0))
             global_exposure_lots = float(payload.get("global_exposure", 0.0))
 
             lbl_exposure.text = f"{global_exposure_lots} lots"
-            lbl_total_pnl.text = f"${global_pnl:+.2f}"
+            lbl_total_pnl.text = f"{global_pnl:+.2f}"
             lbl_total_pnl.classes(
                 remove="text-green-400 text-red-400",
                 add=("text-red-400" if global_pnl >= 0 else "text-green-400"),
+            )
+            lbl_total_currency.text = f"¥{global_currency:+.2f}"
+            lbl_total_currency.classes(
+                remove="text-green-400 text-red-400",
+                add=("text-red-400" if global_currency >= 0 else "text-green-400"),
             )
 
             ic = payload.get("ic_market") or {}
@@ -607,15 +762,22 @@ def dashboard():
 
             # Strategy PnL labels (trust upstream total_pnl)
             ic_total_pnl = float(ic.get("total_pnl", 0.0))
+            ic_total_currency = float(ic.get("total_currency", 0.0))
             im_total_pnl = float(im.get("total_pnl", 0.0))
+            im_total_currency = float(im.get("total_currency", 0.0))
             ic_exp = float(ic.get("net_exposure", 0.0))
             im_exp = float(im.get("net_exposure", 0.0))
 
-            for sname, spnl, exp in [("IC", ic_total_pnl, ic_exp), ("IM", im_total_pnl, im_exp)]:
-                lbl = strategy_ui[sname]["pnl_label"]
-                lbl.text = f"${spnl:+.2f}"
-                lbl.classes(remove="pnl-pos pnl-neg pnl-zero")
-                lbl.classes(add=pnl_class(spnl))
+            for sname, spnl, scur, exp in [("IC", ic_total_pnl, ic_total_currency, ic_exp), ("IM", im_total_pnl, im_total_currency, im_exp)]:
+                lbl_pnl = strategy_ui[sname]["pnl_label"]
+                lbl_pnl.text = f"{spnl:+.2f}"
+                lbl_pnl.classes(remove="pnl-pos pnl-neg pnl-zero")
+                lbl_pnl.classes(add=pnl_class(spnl))
+                
+                lbl_currency = strategy_ui[sname]["currency_label"]
+                lbl_currency.text = f"¥{scur:+.2f}"
+                lbl_currency.classes(remove="pnl-pos pnl-neg pnl-zero")
+                lbl_currency.classes(add=pnl_class(scur))
 
                 strategy_ui[sname]["exp_label"].text = f"{exp:g} lots"
             
