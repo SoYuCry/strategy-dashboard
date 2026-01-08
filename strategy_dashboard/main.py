@@ -440,7 +440,7 @@ def dashboard():
         - TP state: ✓ inline after decision id
         - Hover: Quasar tooltip styled like ECharts (dark box + key/value grid)
         - Below cards: ABNORMAL decisions table (only visible if abnormal exists)
-        * Use abnormal_infos dec_id to filter decisions
+        * Use abnormal_decs dec_id to filter decisions
         * Columns = all current decision keys (dynamic)
         """
         def _fmt_ts(ts: Any) -> str:
@@ -534,7 +534,7 @@ def dashboard():
         if wrapper is None or table is None:
             return
 
-        abnormal_ids = set(payload_market.get("abnormal_infos") or [])
+        abnormal_ids = set(payload_market.get("abnormal_decs") or [])
         abnormal_decisions = []
         for d in decisions:
             dec_id = int(d.get("dec_id", 0))

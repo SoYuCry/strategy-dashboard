@@ -293,7 +293,7 @@ def test_abnormal_decisions(page: Page, dashboard_url: str):
             "multipler": 200,
             "price_queue": [],
             "decisions": decisions,
-            "abnormal_infos": abnormal_ids,  # main.py 里的 key 是 abnormal_infos
+            "abnormal_decs": abnormal_ids,
             "total_pnl": -200.0,
             "total_currency": -40000.0,
             "unrealized_pnl": 0.0,
@@ -305,7 +305,7 @@ def test_abnormal_decisions(page: Page, dashboard_url: str):
             "multipler": 200,
             "price_queue": [],
             "decisions": [],
-            "abnormal_infos": [],
+            "abnormal_decs": [],
             "total_pnl": 0.0,
             "total_currency": 0.0,
             "unrealized_pnl": 0.0,
@@ -341,3 +341,69 @@ def test_abnormal_decisions(page: Page, dashboard_url: str):
     expect(page.get_by_text('2004').first).to_be_visible()
     
     page.screenshot(path=str(SCREENSHOT_DIR / "test_abnormal_decisions.png"), full_page=True)
+
+def test_tp_decision(page: Page, dashboard_url: str):
+    # 测试包含止盈决策的显示逻辑
+    payload = {
+        "timestamp": "2026-01-08T12:00:00",
+        "ic_market": {
+            "symbol": "IC",
+            "multipler": 200,
+            "price_queue": [],
+            "decisions": [
+                {
+                    "dec_id": 3001,
+                    "direction": "LONG",
+                    "planned_vol": 10,
+                    "traded_vol": 10,
+                    "open_time": "2026-01-08T11:00:00",
+                    "tp_time": "2026-01-08T13:00:00",
+                    "pnl": 200.0,
+                    "unrealized_pnl": 0.0,
+                    "status": "NORMAL"
+                },
+                {
+                    "dec_id": 3002,
+                    "direction": "SHORT",
+                    "planned_vol": 5,
+                    "traded_vol": 5,
+                    "open_time": "2026-01-08T11:10:00",
+                    "tp_time": None,
+                    "pnl": -50.0,
+                    "unrealized_pnl": -50.0,
+                    "status": "NORMAL"
+                }
+            ],
+            "abnormal_decs": [],
+            "total_pnl": 200.0,
+            "total_currency": 40000.0,
+            "unrealized_pnl": 0.0,
+            "unrealized_currency": 0.0,
+            "net_exposure": 0
+        },
+        "im_market": {
+            "symbol": "IM",
+            "multipler": 200,
+            "price_queue": [],
+            "decisions": [],
+            "abnormal_decs": [],
+            "total_pnl": 0.0,
+            "total_currency": 0.0,
+            "unrealized_pnl": 0.0,
+            "unrealized_currency": 0.0,
+            "net_exposure": 0
+        },
+        "global_pnl": 200.0,
+        "global_currency": 40000.0,
+        "global_unrealized_pnl": 0.0,
+        "global_unrealized_currency": 0.0,
+        "global_exposure": 0
+    }
+    
+    requests.post(f"{dashboard_url}/api/trade_state", json=payload)
+    page.goto(dashboard_url)
+    
+    # 等待 TP 决策块渲染
+    page.wait_for_selector("text=#3002", timeout=5000)
+
+    page.screenshot(path=str(SCREENSHOT_DIR / "test_tp_decision.png"), full_page=True)

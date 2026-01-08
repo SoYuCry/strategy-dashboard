@@ -26,13 +26,6 @@ class DecisionStatus(str, Enum):
     NORMAL = "NORMAL"       # 正常状态
     ABNORMAL = "ABNORMAL"   # 异常状态
 
-# --- 2. 最小数据单元模型 ---
-
-class MinutePrice(BaseModel):
-    """分钟级价格数据"""
-    ts_idx: int  # 时戳索引，4h交易时间共计240分钟，索引0-239
-    price: float
-
 class TradeDecision(BaseModel):
     """单个订单详情"""
     dec_id: int
@@ -54,8 +47,8 @@ class MarketDetail(BaseModel):
 
     multipler: int  # 合约乘数
 
-    # 分钟级价格队列 (今日所有)
-    price_queue: List[MinutePrice] = Field(default_factory=list)
+    # 分钟级价格队列 (每日交易时间对应最大长度为240)
+    price_queue: List[Float] = Field(default_factory=list)
     
     # 该市场下的策略操作列表
     decisions: List[TradeDecision] = Field(default_factory=list)
@@ -148,6 +141,19 @@ class TradeState(BaseModel):
         """IC + IM 总净敞口 (手数)"""
         return self.ic_market.net_exposure + self.im_market.net_exposure
 ```
+
+图标与颜色说明：
+- 走势图整体仿照复盘总结图形式，多单采用红色上三角，空单绿色下三角，trade单外边缘采用黑线，tp单为白色。
+注：decision list只包含trade单，tp单是根据trade单的“tp_time”生成，方向自动为trade单的反向（已tp的trade单会在卡片中打“√”）
+- 订单卡的外边缘展示订单方向，多单红色，空单绿色。
+- 订单卡右下角数字为pnl点数，红色表示盈利状态，绿色表示亏损状态。
+- Market级/Global级的pnl和currency，红色表示盈利状态，绿色表示亏损状态。
+以上可参考test_tp_decision.png中的样式
+- 异常订单卡片将背景显示为橘黄色作为提醒，同时在 ABNORMAL Decisions 表中显示详细信息。
+参考test_abnormal_decisions.png
+
+其他：
+走势图三角图标和订单卡均支持鼠标悬浮显示详细信息
 
 
 展示设计：
