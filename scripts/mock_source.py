@@ -82,9 +82,9 @@ def run_mock():
                 "decisions": mdata["decisions"],
                 "abnormal_decs": mdata["abnormal"],
                 "h_lines": [
-                    {"value": mdata["base_price"], "label": "Base", "color": "#666"},
-                    {"value": mdata["base_price"] + 50, "label": "R1", "color": "#f44"},
-                    {"value": mdata["base_price"] - 50, "label": "S1", "color": "#4f4"},
+                    {"value": mdata["price_base"], "label": "Base", "color": "#666"},
+                    {"value": mdata["price_base"] + 50, "label": "R1", "color": "#f44"},
+                    {"value": mdata["price_base"] - 50, "label": "S1", "color": "#4f4"},
                 ],
                 "v_lines": [
                     {"value": "10:30", "label": "Vol Spike", "color": "#fa0"}
