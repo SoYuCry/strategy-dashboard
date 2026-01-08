@@ -142,6 +142,13 @@ class TradeState(BaseModel):
         return self.ic_market.net_exposure + self.im_market.net_exposure
 ```
 
+展示设计：
+
+- 价格图表：使用 ECharts 绘制 IC 和 IM 的分钟级价格走势图，支持缩放和平移。
+- 统计面板：显示全局 PnL、未实现 PnL 和净敞口的实时数值。
+- 订单列表：展示所有交易决策的详细信息，支持按状态过滤和排序。
+
+
 图标与颜色说明：
 - 走势图整体仿照复盘总结图形式，多单采用红色上三角，空单绿色下三角，trade单外边缘采用黑线，tp单为白色。
 注：decision list只包含trade单，tp单是根据trade单的“tp_time”生成，方向自动为trade单的反向（已tp的trade单会在卡片中打“√”）
@@ -156,8 +163,3 @@ class TradeState(BaseModel):
 走势图三角图标和订单卡均支持鼠标悬浮显示详细信息
 
 
-展示设计：
-
-- 价格图表：使用 ECharts 绘制 IC 和 IM 的分钟级价格走势图，支持缩放和平移。
-- 统计面板：显示全局 PnL、未实现 PnL 和净敞口的实时数值。
-- 订单列表：展示所有交易决策的详细信息，支持按状态过滤和排序。TODO 颜色区分

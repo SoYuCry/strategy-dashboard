@@ -1,6 +1,5 @@
 import requests
 import random
-from datetime import datetime, timedelta
 from pathlib import Path
 from playwright.sync_api import Page, expect
 
@@ -15,10 +14,7 @@ def test_dashboard_rendering(page: Page, dashboard_url: str):
         "ic_market": {
             "symbol": "IC",
             "multipler": 200,
-            "price_queue": [
-                {"ts_idx": 0, "price": 6000.0},
-                {"ts_idx": 5, "price": 6010.0}
-            ],
+            "price_queue": [6000.0] * 240,
             "decisions": [
                 {
                     "dec_id": 999,
@@ -96,7 +92,7 @@ def test_pnl_color_logic(page: Page, dashboard_url: str):
         "ic_market": {
             "symbol": "IC",
             "multipler": 200,
-            "price_queue": [],
+            "price_queue": [6000.0] * 240,
             "decisions": [],
             "abnormal_decs": [],
             "total_pnl": -500.0,
@@ -143,10 +139,8 @@ def test_pnl_color_logic(page: Page, dashboard_url: str):
 
 def test_long_price_queue(page: Page, dashboard_url: str):
     # 测试 price_queue 很长的情况（模拟全天数据）
-    # state.trading_timeaxis 长度约为 240+ 分钟
-    price_points = []
-    for i in range(240):
-        price_points.append({"ts_idx": i, "price": 6000.0 + i * 0.5})
+    # state.trading_timeaxis 长度约为 240 分钟
+    price_points = [6000.0 + i * 0.5 for i in range(240)]
 
     payload = {
         "timestamp": "2026-01-08T15:00:00",
@@ -224,7 +218,7 @@ def test_long_decisions(page: Page, dashboard_url: str):
         "ic_market": {
             "symbol": "IC",
             "multipler": 200,
-            "price_queue": [],
+            "price_queue": [6000.0] * 240,
             "decisions": decisions,
             "abnormal_decs": [],
             "total_pnl": 500.0,
@@ -291,7 +285,7 @@ def test_abnormal_decisions(page: Page, dashboard_url: str):
         "ic_market": {
             "symbol": "IC",
             "multipler": 200,
-            "price_queue": [],
+            "price_queue": [6000.0] * 240,
             "decisions": decisions,
             "abnormal_decs": abnormal_ids,
             "total_pnl": -200.0,
@@ -342,6 +336,127 @@ def test_abnormal_decisions(page: Page, dashboard_url: str):
     
     page.screenshot(path=str(SCREENSHOT_DIR / "test_abnormal_decisions.png"), full_page=True)
 
+def test_short_price_queue(page: Page, dashboard_url: str):
+    # 测试 price_queue 较短的情况 (只有 30 个点)
+    # 对应的决策时间必须在 09:30 - 09:59 之间 (映射到 timeaxis 的索引 0-29)
+    price_points = [6000.0 + i for i in range(30)]
+    
+    decisions = [
+        {
+            "dec_id": 3001,
+            "direction": "LONG",
+            "planned_vol": 5,
+            "traded_vol": 5,
+            "open_time": "2026-01-08T09:30:00", # index 0
+            "pnl": 10.0,
+            "status": "NORMAL"
+        },
+        {
+            "dec_id": 3002,
+            "direction": "SHORT",
+            "planned_vol": 5,
+            "traded_vol": 5,
+            "open_time": "2026-01-08T09:59:00", # index 29
+            "pnl": -5.0,
+            "status": "NORMAL"
+        }
+    ]
+
+    payload = {
+        "timestamp": "2026-01-08T10:00:00",
+        "ic_market": {
+            "symbol": "IC",
+            "multipler": 200,
+            "price_queue": price_points,
+            "decisions": decisions,
+            "abnormal_decs": [],
+            "total_pnl": 5.0,
+            "total_currency": 1000.0,
+            "unrealized_pnl": 0.0,
+            "unrealized_currency": 0.0,
+            "net_exposure": 0
+        },
+        "im_market": {
+            "symbol": "IM",
+            "multipler": 200,
+            "price_queue": [],
+            "decisions": [],
+            "abnormal_decs": [],
+            "total_pnl": 0.0,
+            "total_currency": 0.0,
+            "unrealized_pnl": 0.0,
+            "unrealized_currency": 0.0,
+            "net_exposure": 0
+        },
+        "global_pnl": 5.0,
+        "global_currency": 1000.0,
+        "global_unrealized_pnl": 0.0,
+        "global_unrealized_currency": 0.0,
+        "global_exposure": 0
+    }
+    
+    requests.post(f"{dashboard_url}/api/trade_state", json=payload)
+    page.goto(dashboard_url)
+    
+    # 验证 UI 是否正确渲染了这两个决策块
+    page.wait_for_selector("text=#3001", timeout=5000)
+    page.wait_for_selector("text=#3002", timeout=5000)
+    
+    page.screenshot(path=str(SCREENSHOT_DIR / "test_short_price_queue.png"), full_page=True)
+
+def test_chart_marklines(page: Page, dashboard_url: str):
+    # 测试图表辅助线 (MarkLines)
+    # 哪怕只有 4 个价格点，由于前端补齐了 None，全天的时间轴和 11:00 线也应该可见
+    # 为了让 H 线在缩放状态下可见，我们把 H 线设在 6000 附近
+    price_points = [6000.0] * 4
+
+    payload = {
+        "timestamp": "2026-01-08T10:00:00",
+        "ic_market": {
+            "symbol": "IC",
+            "multipler": 200,
+            "price_queue": price_points,
+            "decisions": [],
+            "h_lines": [
+                {"value": 6010.0, "label": "Resistance", "color": "#ff0000"},
+                {"value": 5990.0, "label": "Support", "color": "#00ff00"},
+                {"value": 6005.0, "label": "Extra H", "color": "#00ffff"}
+            ],
+            "v_lines": [
+                {"value": "09:45", "label": "Open Spike", "color": "#ffff00"},
+                {"value": "10:30", "label": "Vol Spike", "color": "#00ff00"}
+            ],
+            "total_pnl": 0.0,
+            "total_currency": 0.0,
+            "net_exposure": 0
+        },
+        "im_market": {
+            "symbol": "IM",
+            "multipler": 200,
+            "price_queue": [],
+            "decisions": [],
+            "total_pnl": 0.0,
+            "total_currency": 0.0,
+            "net_exposure": 0
+        },
+        "global_pnl": 0.0,
+        "global_currency": 0.0,
+        "global_exposure": 0
+    }
+    
+    requests.post(f"{dashboard_url}/api/trade_state", json=payload)
+    page.goto(dashboard_url)
+    
+    # 验证页面是否加载且图表组件存在
+    page.wait_for_selector(".nicegui-echart", timeout=5000)
+    
+    # 关键：等待时间戳更新，确保 UI 已经触发了 refresh_ui_only (timer 默认定时刷新)
+    page.wait_for_selector("text=2026-01-08T10:00:00", timeout=5000)
+    
+    # 辅助线通常在 ECharts 内部渲染，直接通过 text 选择器可能无法捕获 (Canvas 渲染)
+    # 我们主要检查页面没有报错且截图正常
+    page.screenshot(path=str(SCREENSHOT_DIR / "test_chart_marklines.png"), full_page=True)
+
 def test_tp_decision(page: Page, dashboard_url: str):
     # 测试包含止盈决策的显示逻辑
     payload = {
@@ -349,7 +464,7 @@ def test_tp_decision(page: Page, dashboard_url: str):
         "ic_market": {
             "symbol": "IC",
             "multipler": 200,
-            "price_queue": [],
+            "price_queue": [6000.0] * 125,
             "decisions": [
                 {
                     "dec_id": 3001,
