@@ -32,6 +32,7 @@ class TradeDecision(BaseModel):
     direction: Direction
     planned_vol: int              # 计划手数
     traded_vol: int               # 成交手数
+    open_price: float
     open_time: datetime
     tp_time: Optional[datetime] = None # tp时间可能为空
     pnl: float = 0.0         # 总盈亏
