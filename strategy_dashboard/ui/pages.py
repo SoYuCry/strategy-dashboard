@@ -189,43 +189,46 @@ def init_dashboard():
 
             # Update Strategies TODO: 不要自己定义，来什么更新什么
             for sname in ["IC", "IM"]:
-                market_data = payload.get(f"{sname.lower()}_market")
-                price_queue = market_data.get("price_queue")
-                ui_ref = strategy_ui[sname]
+                try:  # try-catch 避免单个策略异常时阻塞
+                    market_data = payload.get(f"{sname.lower()}_market")
+                    price_queue = market_data.get("price_queue")
+                    ui_ref = strategy_ui[sname]
 
-                # Update Card Metrics
-                spnl = float(market_data.get("total_pnl", 0.0))
-                scur = float(market_data.get("total_currency", 0.0))
-                sexp = float(market_data.get("net_exposure", 0.0))
+                    # Update Card Metrics
+                    spnl = float(market_data.get("total_pnl", 0.0))
+                    scur = float(market_data.get("total_currency", 0.0))
+                    sexp = float(market_data.get("net_exposure", 0.0))
 
-                ui_ref["pnl_label"].text = f"{spnl:+.2f}"
-                ui_ref["pnl_label"].classes(remove="pnl-pos pnl-neg pnl-zero", add=pnl_class(spnl))
+                    ui_ref["pnl_label"].text = f"{spnl:+.2f}"
+                    ui_ref["pnl_label"].classes(remove="pnl-pos pnl-neg pnl-zero", add=pnl_class(spnl))
 
-                ui_ref["currency_label"].text = f"¥{scur:+.2f}"
-                ui_ref["currency_label"].classes(remove="pnl-pos pnl-neg pnl-zero", add=pnl_class(scur))
+                    ui_ref["currency_label"].text = f"¥{scur:+.2f}"
+                    ui_ref["currency_label"].classes(remove="pnl-pos pnl-neg pnl-zero", add=pnl_class(scur))
 
-                ui_ref["exp_label"].text = f"{sexp:g} lots"
+                    ui_ref["exp_label"].text = f"{sexp:g} lots"
 
-                # Update Charts
-                chart = ic_chart if sname == "IC" else im_chart
-                
-                # 为确保辅助线在全天时间轴上可见，将价格数据补齐到时间轴长度
-                full_len = len(state.trading_timeaxis)
-                display_prices = list(price_queue)
-                if len(display_prices) < full_len:
-                    display_prices.extend([None] * (full_len - len(display_prices)))
-                
-                chart.options["series"][0]["data"] = display_prices
-                chart.options["series"][0]["markPoint"]["data"] = (
-                    refresh_price_chart(sname, market_data, price_queue)
-                )
-                chart.options["series"][0]["markLine"]["data"] = (
-                    refresh_mark_lines(market_data)
-                )
-                chart.update()
+                    # Update Charts
+                    chart = ic_chart if sname == "IC" else im_chart
+                    
+                    # 为确保辅助线在全天时间轴上可见，将价格数据补齐到时间轴长度
+                    full_len = len(state.trading_timeaxis)
+                    display_prices = [] if not price_queue else list(price_queue)
+                    if len(display_prices) < full_len:
+                        display_prices.extend([None] * (full_len - len(display_prices)))
+                    
+                    chart.options["series"][0]["data"] = display_prices
+                    chart.options["series"][0]["markPoint"]["data"] = (
+                        refresh_price_chart(sname, market_data, price_queue)
+                    )
+                    chart.options["series"][0]["markLine"]["data"] = (
+                        refresh_mark_lines(market_data)
+                    )
+                    chart.update()
 
-                # Update Decisions
-                refresh_strategy_decisions(sname, market_data, strategy_ui)
+                    # Update Decisions
+                    refresh_strategy_decisions(sname, market_data, strategy_ui)
+                except Exception as e:
+                    print(f"Error updating strategy {sname}: {e}")
 
     # Trigger refresh based on configuration
     timer = ui.timer(settings.refresh_interval, refresh_ui_only)
