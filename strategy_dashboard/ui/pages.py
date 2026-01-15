@@ -1,4 +1,5 @@
 from nicegui import ui
+from loguru import logger
 from ..backend.state import state, state_lock
 from ..config.settings import settings
 from .components import (
@@ -125,24 +126,24 @@ def build_strategy_cards_section():
 
 
 def init_dashboard():
-    # 1. Setup Environment
-    client = ui.context.client
-    dm = ui.dark_mode()
-    dm.enable()
-    ui.colors(
-        primary=settings.primary_color,
-        secondary=settings.secondary_color,
-        accent=settings.accent_color,
-    )
-    ui.add_head_html(get_styles())
+    # 1. Setup Environment // 设置环境
+    client = ui.context.client # 获取当前客户端连接
+    dm = ui.dark_mode() # 深浅模式切换器
+    dm.enable() # 启用深浅模式切换功能
+    ui.colors( 
+        primary=settings.primary_color, # 主色调
+        secondary=settings.secondary_color, # 次色调
+        accent=settings.accent_color, # 强调色
+    )   
+    ui.add_head_html(get_styles()) # 注入自定义样式
 
-    # 2. Build Permanent UI Structure
+    # 2. Build Permanent UI Structure //构建永久UI结构
     header_handles = build_header(dm)
     ic_chart, im_chart = build_charts_section()
     strategy_ui = build_strategy_cards_section()
 
-    # 3. Define Interactions
-    def toggle_theme():
+    # 3. Define Interactions // 定义交互行为
+    def toggle_theme():#
         dm.toggle()
         for s in ["IC", "IM"]:
             if s in strategy_ui and "abnormal_table" in strategy_ui[s]:
@@ -216,19 +217,20 @@ def init_dashboard():
                     if len(display_prices) < full_len:
                         display_prices.extend([None] * (full_len - len(display_prices)))
                     
-                    chart.options["series"][0]["data"] = display_prices
+                    chart.options["series"][0]["data"] = display_prices 
                     chart.options["series"][0]["markPoint"]["data"] = (
-                        refresh_price_chart(sname, market_data, price_queue)
+                        refresh_price_chart(sname, market_data, price_queue)                        
                     )
                     chart.options["series"][0]["markLine"]["data"] = (
-                        refresh_mark_lines(market_data)
+                        refresh_mark_lines(market_data)                        
                     )
                     chart.update()
-
                     # Update Decisions
                     refresh_strategy_decisions(sname, market_data, strategy_ui)
+                    
                 except Exception as e:
                     print(f"Error updating strategy {sname}: {e}")
+                    logger.debug(f"Error updating strategy {sname}: {e}")
 
     # Trigger refresh based on configuration
     timer = ui.timer(settings.refresh_interval, refresh_ui_only)

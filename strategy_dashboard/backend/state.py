@@ -16,6 +16,7 @@ class TradingState:
                 while curr <= end_dt:
                     time_list.append(curr.strftime("%H:%M"))
                     curr += timedelta(minutes=1)
+                    
             return time_list
 
         self.time_labels = generate_trading_timeaxis()
