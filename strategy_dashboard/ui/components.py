@@ -250,40 +250,11 @@ def refresh_price_chart(
 
     def _y_at_hhmm(hhmm: str) -> float:
         idx = state.time_to_index(hhmm)
-        # # even in test, don't allow missing timeaxis
-        # assert idx is not None and 0 <= idx < len(price_queue), (
-        #     f"Time {hhmm}({idx}) not in trading timeaxis or index out of range."
-        # )
-        # return float(price_queue[idx])
-
-        # 找到最后一个有有效价格的索引
-        last_valid_idx = -1
-        for i in range(len(price_queue)):
-            val = price_queue[i]
-            if val is not None and isinstance(val, (int, float)):
-                last_valid_idx = i  # 只更新到最后一个有效索引
-            else:
-                break  # None/非数值，停止遍历
-
-        # 无任何有效数据
-        if last_valid_idx == -1:
-            logger.warning("No valid price data in price_queue")
-            return 0.0
-
-        # 索引越界：直接返回最后一个有效价格
-        if idx > last_valid_idx or idx < 0:
-            logger.debug(
-                f"Time {hhmm}({idx}) out of range, use last valid index({last_valid_idx}) price"
-            )
-            return float(price_queue[last_valid_idx])
-
-        # 索引有效但值为None：返回最后一个有效价格
-        val = price_queue[idx]
-        if val is None or not isinstance(val, (int, float)):
-            logger.warning("Price at index {idx} is None or invalid, use last valid index({last_valid_idx}) price")
-            return float(price_queue[last_valid_idx])
-
-        return float(val)
+        # even in test, don't allow missing timeaxis
+        assert idx is not None and 0 <= idx < len(price_queue), (
+            f"Time {hhmm}({idx}) not in trading timeaxis or index out of range."
+        )
+        return float(price_queue[idx])
 
     for d in recent_decs:
         dec_id = int(d.get("dec_id", 0))
