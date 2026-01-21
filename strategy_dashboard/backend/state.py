@@ -13,7 +13,7 @@ class TradingState:
                 start_dt = datetime.strptime(s, "%H:%M")
                 end_dt = datetime.strptime(e, "%H:%M")
                 curr = start_dt
-                while curr < end_dt: #去除= 11：30与15：00没有数据 左闭右开区间
+                while curr < end_dt: #11：30与15：00没有数据 左闭右开区间
                     time_list.append(curr.strftime("%H:%M"))
                     curr += timedelta(minutes=1)
                     
