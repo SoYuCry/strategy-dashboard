@@ -607,3 +607,4 @@ def test_demo_page(page: Page,dashboard_url: str):
     elements = page.locator("div.decision-block:has-text('#2001')") #选择IM市场的异常决策块
     classes = elements.get_attribute("class")   #获取类属性
     assert "dec-short" in classes #断言包含dec-short类
+    

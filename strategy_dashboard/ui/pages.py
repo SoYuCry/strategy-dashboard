@@ -143,7 +143,7 @@ def init_dashboard():
     strategy_ui = build_strategy_cards_section()
 
     # 3. Define Interactions // 定义交互行为
-    def toggle_theme():#
+    def toggle_theme():
         dm.toggle()
         for s in ["IC", "IM"]:
             if s in strategy_ui and "abnormal_table" in strategy_ui[s]:

@@ -52,15 +52,6 @@ def pnl_class(v: float) -> str:
         return "pnl-neg"
     return "pnl-zero"
 
-def get_id_color(dec_id: int) -> str:
-    """根据 ID 生成稳定的视觉关联颜色（使用一组高对比度调色板）。"""
-    palette = [
-        "#3b82f6", "#8b5cf6",
-        "#f59e0b",  "#06b6d4",
-        "#a855f7", "#0ea5e9"
-    ]
-    return palette[dec_id % len(palette)]
-
 def set_black_or_white_color_by_id(dec_id: int) -> str:
     """根据 ID 生成黑色或白色，用于边框等需要高对比度的场景。"""
     return "#000000" if (dec_id % 5 != 0) else "#FFFFFF"
