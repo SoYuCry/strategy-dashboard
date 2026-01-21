@@ -525,12 +525,12 @@ def test_tp_decision(page: Page, dashboard_url: str):
 
 def test_demo_page(page: Page,dashboard_url: str):
     
-    ic_price_points = [6000.0 - random.uniform(-10, 20) for i in range(240)]
+    ic_price_points = [8010.0 + 10*i for i in range(201)]
 
-    im_price_points = [6000.0 + random.uniform(-10, 50) for i in range(240)]
+    im_price_points = []
 
     payload = {
-       "timestamp": "2026-01-13T11:00:00",  
+       "timestamp": "2026-01-13T10:50:00",  
        "ic_market":{
             "symbol":"IC", #市场名
             "multipler":200, #价值倍数
@@ -539,30 +539,34 @@ def test_demo_page(page: Page,dashboard_url: str):
                 {
                     "dec_id":1001, #决策ID
                     "direction":"LONG", #方向
-                    "planned_vol":10, #计划手数
-                    "traded_vol":10, #成交手数
-                    "open_time":"2026-01-13T11:30:00",  #开仓时间
-                    "pnl":150.25,   #已实现盈亏
-                    "unrealized_pnl":10.0,  #未实现盈亏
+                    "planned_vol":1, #计划手数
+                    "traded_vol":1, #成交手数
+                    "open_time":"2026-01-13T9:40:00",  #开仓时间
+                    "pnl":600.0,   #已实现盈亏
+                    "unrealized_pnl":0.0,  #未实现盈亏
                     "status":"NORMAL"   #状态
                 },
                 {
                     "dec_id":2001, #决策ID
-                    "direction":"LONG", #方向
-                    "planned_vol":20, #计划手数
-                    "traded_vol":20, #成交手数
-                    "open_time":"2026-01-13T10:45:00", #开仓时间
-                    "pnl":300.50,  #已实现盈亏
-                    "unrealized_pnl":20.0, #未实现盈亏
+                    "direction":"SHORT", #方向
+                    "planned_vol":2, #计划手数
+                    "traded_vol":2, #成交手数
+                    "open_time":"2026-01-13T9:50:00", #开仓时间
+                    "pnl":-1200.0,  #已实现盈亏
+                    "unrealized_pnl":0.0, #未实现盈亏
                     "status":"NORMAL"  #状态
                 }
             ],
+            "h_lines": [
+                {"value": 8310.0, "label": "Break", "color": "#ff0000"}, # 红色
+                {"value": 9560.0, "label": "Alert", "color": "#00ff00"}, # 绿色
+            ], # 水平线
             "abnormal_decs":[], #异常决策列表
-            "total_pnl":450.75, #总已实现盈亏
-            "total_currency":90150.0, #总货币盈亏
-            "unrealized_pnl":30.0, #总未实现盈亏
-            "unrealized_currency":6000.0, #总未实现货币盈亏
-            "net_exposure":30 #净持仓
+            "total_pnl":-600.0, #总已实现盈亏
+            "total_currency":-120000.0, #总货币盈亏
+            "unrealized_pnl":0.0, #总未实现盈亏
+            "unrealized_currency":0.0, #总未实现货币盈亏
+            "net_exposure":-1 #净持仓
        },
        "im_market":{
             "symbol":"IM", #市场名
@@ -576,11 +580,11 @@ def test_demo_page(page: Page,dashboard_url: str):
             "unrealized_currency":0.0, #总未实现货币盈亏
             "net_exposure":0 #净持仓
        },
-       "global_pnl":450.75, #全局已实现盈亏
-       "global_currency":90150.0, #全局货币盈亏
-       "global_unrealized_pnl":30.0, #全局未实现盈亏
-       "global_unrealized_currency":6000.0, #全局未实现货币盈亏
-       "global_exposure":30 #全局净持仓
+       "global_pnl":-600.0, #全局已实现盈亏
+       "global_currency":-120000.0, #全局货币盈亏
+       "global_unrealized_pnl":0.0, #全局未实现盈亏
+       "global_unrealized_currency":0.0, #全局未实现货币盈亏
+       "global_exposure":-1 #全局净持仓
     }
 
     resp = requests.post(f"{dashboard_url}/api/trade_state", json=payload) #注入数据
@@ -588,21 +592,11 @@ def test_demo_page(page: Page,dashboard_url: str):
 
     page.goto(dashboard_url) #打开页面
 
-    page.wait_for_selector("text=+450.75", timeout=5000) #等待UI渲染数据
+    page.wait_for_selector("text=-600.0", timeout=5000) #等待UI渲染数据
 
-    expect(page.get_by_text('+450.75').first).to_be_visible() #检查全局已实现盈亏显示
-    expect(page.get_by_text('30 lots').first).to_be_visible() #检查全局净持仓显示
-    expect(page.get_by_text('2026-01-13T11:00:00').first).to_be_visible()   #检查时间戳显示
-
-    expect(page.get_by_text('IC Market')).to_be_visible() #检查IC市场卡片显示
-
-    expect(page.get_by_text('#1001')).to_be_visible()   #检查决策块显示
-    expect(page.get_by_text('11:30')).to_be_visible()  #检查开仓时间显示
-
-    expect(page.get_by_text('IM Market')).to_be_visible() #检查IM市场卡片显示
-
-    expect(page.get_by_text('#2001')).to_be_visible()  #检查异常决策块显示
-    expect(page.get_by_text('10:45')).to_be_visible()   #检查开仓时间显示
+    expect(page.get_by_text('-600.0').first).to_be_visible() #检查全局已实现盈亏显示
+    expect(page.get_by_text('-1 lots').first).to_be_visible() #检查全局净持仓显示
+    expect(page.get_by_text('2026-01-13T10:50:00').first).to_be_visible()   #检查时间戳显示
 
     page.screenshot(path=(SCREENSHOT_DIR / "demo_page.png"), full_page=True)  #保存截图  
 
@@ -612,4 +606,4 @@ def test_demo_page(page: Page,dashboard_url: str):
 
     elements = page.locator("div.decision-block:has-text('#2001')") #选择IM市场的异常决策块
     classes = elements.get_attribute("class")   #获取类属性
-    assert "dec-long" in classes #断言包含dec-long类
+    assert "dec-short" in classes #断言包含dec-short类

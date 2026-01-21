@@ -25,7 +25,7 @@ def build_header(dm=None):
                 lbl_total_pnl = ui.label("0.00").classes("text-h6 text-bold font-mono")
             with ui.column().classes("items-end gap-0"):
                 ui.label("GLOBAL Currency").classes("text-caption text-grey")
-                lbl_total_currency = ui.label("¥0.00").classes("text-h6 text-bold font-mono")
+                lbl_total_currency = ui.label("0.00¥").classes("text-h6 text-bold font-mono")
 
         ui.element("div").classes("flex-grow")
 
@@ -87,7 +87,7 @@ def build_strategy_cards_section():
                             lbl_spnl = ui.label("+0.00").classes("hud-box-value db-mono")
                         with ui.element("div").classes("hud-box"):
                             ui.label("CURRENCY").classes("hud-box-title db-mono")
-                            lbl_cur = ui.label("¥+0.00").classes("hud-box-value db-mono")
+                            lbl_cur = ui.label("+0.00¥").classes("hud-box-value db-mono")
                     ui.element("div").classes("flex-grow")
 
                 decisions_container = ui.element("div").classes("w-full q-pa-sm decision-grid")
@@ -182,7 +182,7 @@ def init_dashboard():
                 remove="text-green-400 text-red-400",
                 add=("text-red-400" if global_pnl >= 0 else "text-green-400"),
             )
-            header_handles["lbl_currency"].text = f"¥{global_currency:+.2f}"
+            header_handles["lbl_currency"].text = f"{global_currency:+.2f}¥"
             header_handles["lbl_currency"].classes(
                 remove="text-green-400 text-red-400",
                 add=("text-red-400" if global_currency >= 0 else "text-green-400"),
@@ -203,7 +203,7 @@ def init_dashboard():
                     ui_ref["pnl_label"].text = f"{spnl:+.2f}"
                     ui_ref["pnl_label"].classes(remove="pnl-pos pnl-neg pnl-zero", add=pnl_class(spnl))
 
-                    ui_ref["currency_label"].text = f"¥{scur:+.2f}"
+                    ui_ref["currency_label"].text = f"{scur:+.2f}¥"
                     ui_ref["currency_label"].classes(remove="pnl-pos pnl-neg pnl-zero", add=pnl_class(scur))
 
                     ui_ref["exp_label"].text = f"{sexp:g} lots"

@@ -196,9 +196,10 @@ def mock_display_auxilary_lines():
 
 def mock_real_day_quick_start():
     # ---- 可配置项 ----
-    trade_prob = 0.9  # 每分钟的开单概率
+    ic_trade_prob = 0.6  # IC每分钟的开单概率
+    im_trade_prob = 0.9  # IM的开单概率
     abnormal_prob = 0.1  # 交易单异常的概率
-    price_change_volt = 3.0  # 每分钟价格变动上限
+    price_change_volt = 5.0  # 每分钟价格变动上限
     trade_start_time = "11:00"  # 起始开单时间，会快进到该时刻
     trade_stop_time = "13:10"  # 结束开单时间
     tp_duration = 60  # tp间隔
@@ -235,6 +236,11 @@ def mock_real_day_quick_start():
             "global_exposure": 0.0
         }
         for mkey, mdata in market_trace.items():
+            # ---- 依据IC/IM选择开单概率 ----
+            if mkey == "ic":
+                trade_prob = ic_trade_prob
+            elif mkey == "im":
+                trade_prob = im_trade_prob
             # ---- 模拟价格变动 ----
             last_price = mdata["prices"][-1] if mdata["prices"] else mdata["price_base"]
             new_price = last_price + random.uniform(-price_change_volt, price_change_volt)
@@ -291,17 +297,26 @@ def mock_real_day_quick_start():
                 )
                 for d in mdata["decisions"]
             )
+            if hhmm >= "11:10":
+                h_lines = [
+                    {"value": mdata["price_base"], "label": "Base", "color": "#666"},
+                    {"value": mdata["price_base"] + 50, "label": "R1", "color": "#f44"},
+                    {"value": mdata["price_base"] - 50, "label": "S1", "color": "#4f4"},
+                    {"value": 6000.0, "label": "Break Even", "color": "#ff0000"}, # 红色
+                    {"value": 5995.0, "label": "Alert", "color": "#00ff00"}, # 绿色
+                ]
+            else:
+                h_lines = [{"value": mdata["price_base"], "label": "Base", "color": "#666"},
+                    {"value": mdata["price_base"] + 50, "label": "R1", "color": "#f44"},
+                    {"value": mdata["price_base"] - 50, "label": "S1", "color": "#4f4"},
+                ]
             payload[f"{mkey}_market"] = {
                 "symbol": mdata["symbol"].upper(),
                 "multipler": 200,
                 "price_queue": mdata["prices"],
                 "decisions": mdata["decisions"],
                 "abnormal_decs": mdata["abnormal"],
-                "h_lines": [
-                    {"value": mdata["price_base"], "label": "Base", "color": "#666"},
-                    {"value": mdata["price_base"] + 50, "label": "R1", "color": "#f44"},
-                    {"value": mdata["price_base"] - 50, "label": "S1", "color": "#4f4"},
-                ],
+                "h_lines": h_lines,
                 "v_lines": [
                     {"value": "10:30", "label": "Vol Spike", "color": "#fa0"}
                 ],

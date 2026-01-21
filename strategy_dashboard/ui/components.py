@@ -52,7 +52,18 @@ def pnl_class(v: float) -> str:
         return "pnl-neg"
     return "pnl-zero"
 
+def get_id_color(dec_id: int) -> str:
+    """根据 ID 生成稳定的视觉关联颜色（使用一组高对比度调色板）。"""
+    palette = [
+        "#3b82f6", "#8b5cf6",
+        "#f59e0b",  "#06b6d4",
+        "#a855f7", "#0ea5e9"
+    ]
+    return palette[dec_id % len(palette)]
 
+def set_black_or_white_color_by_id(dec_id: int) -> str:
+    """根据 ID 生成黑色或白色，用于边框等需要高对比度的场景。"""
+    return "#000000" if (dec_id % 5 != 0) else "#FFFFFF"
 # --- 图表配置相关 ---
 
 
@@ -68,8 +79,8 @@ def make_chart_options(strategy: str):
         "animationDurationUpdate": 0,
         "animationEasing": "linear",
         "animationEasingUpdate": "linear",
-        "tooltip": {
-            "show": True,
+        "tooltip": { 
+            "show": False,#因更新刷新问题以及tooltip显示数据大多无用暂时屏蔽
             "trigger": "item",
             "confine": True,
             "hideDelay": 3000,
@@ -129,9 +140,9 @@ def make_chart_options(strategy: str):
             }}""",
         },
         "grid": {
-            "top": 10,
+            "top": 20,
             "left": "3%",
-            "right": "4%",
+            "right": "6%",
             "bottom": "10%",
             "containLabel": True,
         },
@@ -265,6 +276,8 @@ def refresh_price_chart(
         tp_time = iso_to_hhmm(d.get("tp_time"))
         pnl = float(d.get("pnl", 0.0))
 
+        id_color = set_black_or_white_color_by_id(dec_id)
+
         if open_time:
             mark_points.append(
                 {
@@ -280,7 +293,7 @@ def refresh_price_chart(
                         if side == "SHORT"
                         else settings.colors.up,
                         "opacity": 1.0,
-                        "borderColor": "#000000",
+                        "borderColor": id_color, #根据id配置markpoint边框颜色
                         "borderWidth": 1.0,
                     },
                     "meta": {
@@ -407,39 +420,39 @@ def refresh_strategy_decisions(
             abn_cls = " dec-abnormal" if is_abnormal else ""
 
             with ui.element("div").classes(f"decision-block {side_cls}{abn_cls}"):
-                with ui.tooltip().classes("db-qtip"):
-                    with ui.element("div").classes("db-tip db-mono"):
-                        ui.label(f"{sname}  #{dec_id}{' ✓' if is_tp else ''}").classes(
-                            "db-tip-title"
-                        )
-                        with ui.element("div").classes("db-tip-grid"):
-                            ui.label("Direction").classes("db-tip-k")
-                            ui.label(direction or "-").classes("db-tip-v")
-                            ui.label("Status").classes("db-tip-k")
-                            ui.label(status).classes("db-tip-v")
-                            ui.label("Planned Vol").classes("db-tip-k")
-                            ui.label(str(planned_vol)).classes("db-tip-v")
-                            ui.label("Traded Vol").classes("db-tip-k")
-                            ui.label(str(traded_vol)).classes("db-tip-v")
-                            ui.label("Open Time").classes("db-tip-k")
-                            ui.label(_fmt_ts(d.get("open_time"))).classes("db-tip-v")
-                            ui.label("TP Time").classes("db-tip-k")
-                            ui.label(_fmt_ts(tp_time)).classes("db-tip-v")
-                            ui.label("PnL").classes("db-tip-k")
-                            ui.label(f"{pnl:+.2f}").classes(
-                                f"db-tip-v {pnl_class(pnl)}"
-                            )
-                            ui.label("Unrealized").classes("db-tip-k")
-                            ui.label(f"{unrealized_pnl:+.2f}").classes(
-                                f"db-tip-v {pnl_class(unrealized_pnl)}"
-                            )
+                # with ui.tooltip().classes("db-qtip"): #因更新刷新问题以及tooltip显示数据大多无用暂时屏蔽
+                    # with ui.element("div").classes("db-tip db-mono"):
+                    #     ui.label(f"{sname}  #{dec_id}{' ✓' if is_tp else ''}").classes(
+                    #         "db-tip-title"
+                    #     )
+                        # with ui.element("div").classes("db-tip-grid"):
+                        #     ui.label("Direction").classes("db-tip-k")
+                        #     ui.label(direction or "-").classes("db-tip-v")
+                        #     ui.label("Status").classes("db-tip-k")
+                        #     ui.label(status).classes("db-tip-v")
+                        #     ui.label("Planned Vol").classes("db-tip-k")
+                        #     ui.label(str(planned_vol)).classes("db-tip-v")
+                        #     ui.label("Traded Vol").classes("db-tip-k")
+                        #     ui.label(str(traded_vol)).classes("db-tip-v")
+                        #     ui.label("Open Time").classes("db-tip-k")
+                        #     ui.label(_fmt_ts(d.get("open_time"))).classes("db-tip-v")
+                        #     ui.label("TP Time").classes("db-tip-k")
+                        #     ui.label(_fmt_ts(tp_time)).classes("db-tip-v")
+                        #     ui.label("PnL").classes("db-tip-k")
+                        #     ui.label(f"{pnl:+.2f}").classes(
+                        #         f"db-tip-v {pnl_class(pnl)}"
+                        #     )
+                        #     ui.label("Unrealized").classes("db-tip-k")
+                        #     ui.label(f"{unrealized_pnl:+.2f}").classes(
+                        #         f"db-tip-v {pnl_class(unrealized_pnl)}"
+                        #     )
 
                 with ui.row().classes("db-id db-mono items-center"):
                     ui.label(f"#{dec_id}")
                     if is_tp:
                         ui.label("✓").classes("tp-check")
                 ui.label(open_hhmm).classes("db-open db-mono")
-                ui.label(f"{planned_vol} lots").classes("db-vol db-mono")
+                ui.label(f"{traded_vol}/{planned_vol} lots").classes("db-vol db-mono")
                 ui.label(f"{pnl:+.2f}").classes(f"db-pnl db-mono {pnl_class(pnl)}")
 
     # abnormal table
