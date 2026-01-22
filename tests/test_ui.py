@@ -418,14 +418,14 @@ def test_chart_marklines(page: Page, dashboard_url: str):
             "price_queue": price_points,
             "decisions": [],
             "h_lines": [
-                {"value": 6010.0, "label": "Resistance", "color": "#ff0000"},
-                {"value": 5990.0, "label": "Support", "color": "#00ff00"},
-                {"value": 6005.0, "label": "Extra H", "color": "#00ffff"}
-            ],
+                {"value": 6010.0, "label": "Resistance", "color": "#ff0000"}, # 红色
+                {"value": 5990.0, "label": "Support", "color": "#00ff00"}, # 绿色
+                {"value": 6005.0, "label": "Extra H", "color": "#00ffff"} # 青色
+            ], # 水平线
             "v_lines": [
-                {"value": "09:45", "label": "Open Spike", "color": "#ffff00"},
-                {"value": "10:30", "label": "Vol Spike", "color": "#00ff00"}
-            ],
+                {"value": "09:45", "label": "Open Spike", "color": "#ffff00"}, # 黄色
+                {"value": "10:30", "label": "Vol Spike", "color": "#00ff00"} # 绿色
+            ], # 垂直线
             "total_pnl": 0.0,
             "total_currency": 0.0,
             "net_exposure": 0
@@ -469,12 +469,12 @@ def test_tp_decision(page: Page, dashboard_url: str):
                 {
                     "dec_id": 3001,
                     "direction": "LONG",
-                    "planned_vol": 10,
-                    "traded_vol": 10,
-                    "open_time": "2026-01-08T11:00:00",
-                    "tp_time": "2026-01-08T13:00:00",
-                    "pnl": 200.0,
-                    "unrealized_pnl": 0.0,
+                    "planned_vol": 10, #计划手数
+                    "traded_vol": 10, #成交手数
+                    "open_time": "2026-01-08T11:00:00", #开仓时间
+                    "tp_time": "2026-01-08T13:00:00", #止盈时间
+                    "pnl": 200.0, 
+                    "unrealized_pnl": 0.0, 
                     "status": "NORMAL"
                 },
                 {
@@ -522,3 +522,78 @@ def test_tp_decision(page: Page, dashboard_url: str):
     page.wait_for_selector("text=#3002", timeout=5000)
 
     page.screenshot(path=str(SCREENSHOT_DIR / "test_tp_decision.png"), full_page=True)
+
+def test_demo_page(page: Page,dashboard_url: str):
+    
+    ic_price_points = [8010 + 10*i for i in range(201)]
+
+    im_price_points = []
+
+    payload = {
+       "timestamp": "2026-01-08T11:20:00",  
+       "ic_market":{
+            "symbol":"IC", #市场名
+            "multipler":200, #价值倍数
+            "price_queue":ic_price_points, #价格队列
+            "decisions":[
+                {
+                    "dec_id":1, #决策ID
+                    "direction":"LONG", #方向
+                    "planned_vol":1, #计划手数
+                    "traded_vol":1, #成交手数
+                    "open_time": "2026-01-08T09:40:00",  #开仓时间
+                    "tp_time": "2026-01-08T10:40:00", #止盈时间
+                    "pnl":600.0,   #已实现盈亏
+                    "status":"NORMAL"   #状态
+                },
+                {
+                    "dec_id":2, #决策ID
+                    "direction":"SHORT", #方向
+                    "planned_vol":2, #计划手数
+                    "traded_vol":2, #成交手数
+                    "open_time": "2026-01-08T09:50:00", #开仓时间
+                    "tp_time": "2026-01-08T10:50:00", #止盈时间
+                    "pnl":-1200.0,  #已实现盈亏
+                    "status":"NORMAL"  #状态
+                }
+            ],
+            "h_lines": [
+                {"value": 8310.0, "label": "Break", "color": "#ff0000"}, # 红色
+                {"value": 9560.0, "label": "Alert", "color": "#00ff00"}, # 绿色
+            ], # 水平线
+            "abnormal_decs":[], #异常决策列表
+            "total_pnl":-600.0, #总已实现盈亏
+            "total_currency":-120000.0, #总货币盈亏
+            "unrealized_pnl":0.0, #总未实现盈亏
+            "unrealized_currency":0.0, #总未实现货币盈亏
+            "net_exposure":-1 #净持仓
+       },
+       "im_market":{
+            "symbol":"IM", #市场名
+            "multipler":200, #价值倍数
+            "price_queue":im_price_points, #价格队列
+            "decisions":[], #决策列表
+            "abnormal_decs":[], #异常决策列表
+            "total_pnl":0.0, #总已实现盈亏
+            "total_currency":0.0, #总货币盈亏
+            "unrealized_pnl":0.0, #总未实现盈亏
+            "unrealized_currency":0.0, #总未实现货币盈亏
+            "net_exposure":0 #净持仓
+       },
+       "global_pnl":-600.0, #全局已实现盈亏
+       "global_currency":-120000.0, #全局货币盈亏
+       "global_unrealized_pnl":0.0, #全局未实现盈亏
+       "global_unrealized_currency":0.0, #全局未实现货币盈亏
+       "global_exposure":-1 #全局净持仓
+    }
+
+    resp = requests.post(f"{dashboard_url}/api/trade_state", json=payload) #注入数据
+    assert resp.status_code == 200 #确保请求成功
+
+    page.goto(dashboard_url) #打开页面
+
+    page.wait_for_selector("text=#1", timeout=5000) #等待UI渲染数据
+    page.wait_for_selector("text=#2", timeout=5000) #等待UI渲染数据
+
+    page.screenshot(path=(SCREENSHOT_DIR / "test_demo_page.png"), full_page=True)  #保存截图  
+
