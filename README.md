@@ -10,7 +10,9 @@ uv run strategy-dashboard
 
 ```
 uv sync --dev
-$env:PLAYWRIGHT_DOWNLOAD_HOST="https://npmmirror.com/mirrors/playwright"; uv run playwright install chromium
+$env:PLAYWRIGHT_DOWNLOAD_HOST="https://npmmirror.com/mirrors/playwright"
+uv run playwright install chromium
+uv run pytest
 ```
 
 ## 界面设计

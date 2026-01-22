@@ -1,0 +1,89 @@
+{
+    "timestamp": "2026-01-08T12:00:00",
+    "ic_market": {
+        "symbol": "IC",
+        "multiplier": 200,
+        "price_queue": [
+            6000.0,
+            6010.0
+        ],
+        "decisions": [
+            {
+                "dec_id": 3001,
+                "direction": "LONG",
+                "planned_vol": 10,
+                "traded_vol": 10,
+                "open_time": "2026-01-08T11:00:00",
+                "tp_time": "2026-01-08T13:00:00",
+                "avg_open_price": 5990.0,
+                "avg_close_price": 6000.0,
+                "realized_pnl": 200.0,
+                "status": "CLOSED"
+            },
+            {
+                "dec_id": 3002,
+                "direction": "SHORT",
+                "planned_vol": 5,
+                "traded_vol": 5,
+                "open_time": "2026-01-08T11:10:00",
+                "tp_time": null,
+                "avg_open_price": 6020.0,
+                "current_price": 6010.0,
+                "unrealized_pnl": -50.0,
+                "status": "OPEN"
+            }
+        ],
+        "abnormal_decs": [],
+        "actual_account": {
+            "total_pnl": 200.0,
+            "total_currency": 40000.0,
+            "realized_pnl": 200.0,
+            "realized_currency": 40000.0,
+            "net_exposure": 5
+        },
+        "mock_account": {
+            "total_pnl": 200.0,
+            "total_currency": 40000.0,
+            "realized_pnl": 0.0,
+            "realized_currency": 0.0,
+            "net_exposure": 0
+        }
+    },
+    "im_market": {
+        "symbol": "IM",
+        "multiplier": 200,
+        "price_queue": [],
+        "decisions": [],
+        "abnormal_decs": [],
+        "actual_account": {
+            "total_pnl": 0.0,
+            "total_currency": 0.0,
+            "realized_pnl": 0.0,
+            "realized_currency": 0.0,
+            "net_exposure": 0
+        },
+        "mock_account": {
+            "total_pnl": 200.0,
+            "total_currency": 40000.0,
+            "realized_pnl": 0.0,
+            "realized_currency": 0.0,
+            "net_exposure": 0
+        }
+    },
+    "global": {
+        "actual_account": {
+            "total_pnl": 200.0,
+            "total_currency": 40000.0,
+            "realized_pnl": 200.0,
+            "realized_currency": 40000.0,
+            "net_exposure": 5
+        },
+        "mock_account": {
+            "total_pnl": 200.0,
+            "total_currency": 40000.0,
+            "realized_pnl": 0.0,
+            "realized_currency": 0.0,
+            "net_exposure": 0
+        }
+    }
+}
