@@ -11,9 +11,9 @@ def get_styles() -> str:
     """
     return f"""
     <style>
-    .decision-block{{position:relative;height:56px;border-radius:6px;background:rgba(120,120,120,0.1);border:2px solid #666;padding:4px 8px;overflow:hidden;}}
+    .decision-block{{position:relative;height:56px;border-radius:6px;background:rgba(120,120,120,0.1);border:2px solid #666;padding:4px 8px;min-width:0;overflow:hidden;}}
     .decision-block.dec-abnormal{{background: rgba(255, 152, 0, 0.18);box-shadow: 0 6px 16px rgba(255, 152, 0, 0.22);}}
-    .decision-grid{{display:grid;grid-template-columns:repeat(auto-fill, minmax(120px, 1fr));gap:8px;}}
+    .decision-grid{{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;width:100%;}}
     .dec-long{{border-color:{settings.colors.up}!important;}}
     .dec-short{{border-color:{settings.colors.down}!important;}}
     .db-mono{{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace; white-space: nowrap;}}

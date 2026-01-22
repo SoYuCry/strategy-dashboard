@@ -13,7 +13,7 @@ class Settings(BaseSettings):
     event_auth_token: str | None = None  # 预留：/event 鉴权 token
 
     # UI Configurations
-    refresh_interval: float = 2.0
+    refresh_interval: float = 0.5
     primary_color: str = "#5898d4"
     secondary_color: str = "#26a69a"
     accent_color: str = "#ef5350"

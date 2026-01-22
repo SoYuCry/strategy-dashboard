@@ -1,4 +1,5 @@
 from nicegui import ui
+from loguru import logger
 from ..backend.state import state, state_lock
 from ..config.settings import settings
 from .components import (
@@ -24,7 +25,7 @@ def build_header(dm=None):
                 lbl_total_pnl = ui.label("0.00").classes("text-h6 text-bold font-mono")
             with ui.column().classes("items-end gap-0"):
                 ui.label("GLOBAL Currency").classes("text-caption text-grey")
-                lbl_total_currency = ui.label("¥0.00").classes("text-h6 text-bold font-mono")
+                lbl_total_currency = ui.label("0.00¥").classes("text-h6 text-bold font-mono")
 
         ui.element("div").classes("flex-grow")
 
@@ -86,7 +87,7 @@ def build_strategy_cards_section():
                             lbl_spnl = ui.label("+0.00").classes("hud-box-value db-mono")
                         with ui.element("div").classes("hud-box"):
                             ui.label("CURRENCY").classes("hud-box-title db-mono")
-                            lbl_cur = ui.label("¥+0.00").classes("hud-box-value db-mono")
+                            lbl_cur = ui.label("+0.00¥").classes("hud-box-value db-mono")
                     ui.element("div").classes("flex-grow")
 
                 decisions_container = ui.element("div").classes("w-full q-pa-sm decision-grid")
@@ -125,23 +126,23 @@ def build_strategy_cards_section():
 
 
 def init_dashboard():
-    # 1. Setup Environment
-    client = ui.context.client
-    dm = ui.dark_mode()
-    dm.enable()
-    ui.colors(
-        primary=settings.primary_color,
-        secondary=settings.secondary_color,
-        accent=settings.accent_color,
-    )
-    ui.add_head_html(get_styles())
+    # 1. Setup Environment // 设置环境
+    client = ui.context.client # 获取当前客户端连接
+    dm = ui.dark_mode() # 深浅模式切换器
+    dm.enable() # 启用深浅模式切换功能
+    ui.colors( 
+        primary=settings.primary_color, # 主色调
+        secondary=settings.secondary_color, # 次色调
+        accent=settings.accent_color, # 强调色
+    )   
+    ui.add_head_html(get_styles()) # 注入自定义样式
 
-    # 2. Build Permanent UI Structure
+    # 2. Build Permanent UI Structure //构建永久UI结构
     header_handles = build_header(dm)
     ic_chart, im_chart = build_charts_section()
     strategy_ui = build_strategy_cards_section()
 
-    # 3. Define Interactions
+    # 3. Define Interactions // 定义交互行为
     def toggle_theme():
         dm.toggle()
         for s in ["IC", "IM"]:
@@ -181,7 +182,7 @@ def init_dashboard():
                 remove="text-green-400 text-red-400",
                 add=("text-red-400" if global_pnl >= 0 else "text-green-400"),
             )
-            header_handles["lbl_currency"].text = f"¥{global_currency:+.2f}"
+            header_handles["lbl_currency"].text = f"{global_currency:+.2f}¥"
             header_handles["lbl_currency"].classes(
                 remove="text-green-400 text-red-400",
                 add=("text-red-400" if global_currency >= 0 else "text-green-400"),
@@ -202,7 +203,7 @@ def init_dashboard():
                     ui_ref["pnl_label"].text = f"{spnl:+.2f}"
                     ui_ref["pnl_label"].classes(remove="pnl-pos pnl-neg pnl-zero", add=pnl_class(spnl))
 
-                    ui_ref["currency_label"].text = f"¥{scur:+.2f}"
+                    ui_ref["currency_label"].text = f"{scur:+.2f}¥"
                     ui_ref["currency_label"].classes(remove="pnl-pos pnl-neg pnl-zero", add=pnl_class(scur))
 
                     ui_ref["exp_label"].text = f"{sexp:g} lots"
@@ -216,19 +217,20 @@ def init_dashboard():
                     if len(display_prices) < full_len:
                         display_prices.extend([None] * (full_len - len(display_prices)))
                     
-                    chart.options["series"][0]["data"] = display_prices
+                    chart.options["series"][0]["data"] = display_prices 
                     chart.options["series"][0]["markPoint"]["data"] = (
-                        refresh_price_chart(sname, market_data, price_queue)
+                        refresh_price_chart(sname, market_data, price_queue)                        
                     )
                     chart.options["series"][0]["markLine"]["data"] = (
-                        refresh_mark_lines(market_data)
+                        refresh_mark_lines(market_data)                        
                     )
                     chart.update()
-
                     # Update Decisions
                     refresh_strategy_decisions(sname, market_data, strategy_ui)
+                    
                 except Exception as e:
                     print(f"Error updating strategy {sname}: {e}")
+                    logger.debug(f"Error updating strategy {sname}: {e}")
 
     # Trigger refresh based on configuration
     timer = ui.timer(settings.refresh_interval, refresh_ui_only)
