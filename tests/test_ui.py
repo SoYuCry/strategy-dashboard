@@ -22,7 +22,7 @@ def test_dashboard_rendering(page: Page, dashboard_url: str):
                     "planned_vol": 10,
                     "traded_vol": 10,
                     "open_time": "2026-01-08T09:35:00",
-                    "open_price":5990.0,
+                    "open_price":6000.0,
                     "realized_pnl": 150.25,
                     "unrealized_pnl":10.0,
                     "status": "NORMAL"
@@ -345,7 +345,10 @@ def test_long_decisions(page: Page, dashboard_url: str):
             "planned_vol": 1,
             "traded_vol": 1,
             "open_time": open_time,
-            "pnl": 10.5 * (1 if i % 3 == 0 else -1),
+            "open_price":6000.0,
+            "realized_pnl": 150.25,
+            "unrealized_pnl":10.0,
+            # "pnl": 10.5 * (1 if i % 3 == 0 else -1),            
             "status": "NORMAL"
         })
 
@@ -457,7 +460,10 @@ def test_abnormal_decisions(page: Page, dashboard_url: str):
             "planned_vol": 5,
             "traded_vol": 2 if is_abnormal else 5,
             "open_time": "2026-01-08T11:00:00",
-            "pnl": -50.0 if is_abnormal else 10.0,
+            "open_price":6000.0,
+            "realized_pnl": 150.25,
+            "unrealized_pnl":10.0,
+            # "pnl": -50.0 if is_abnormal else 10.0,
             "status": status
         })
 
@@ -574,7 +580,10 @@ def test_short_price_queue(page: Page, dashboard_url: str):
             "planned_vol": 5,
             "traded_vol": 5,
             "open_time": "2026-01-08T09:30:00", # index 0
-            "pnl": 10.0,
+            "open_price":6000.0,
+            "realized_pnl": 150.25,
+            "unrealized_pnl":10.0,
+            # "pnl": 10.0,
             "status": "NORMAL"
         },
         {
@@ -583,7 +592,10 @@ def test_short_price_queue(page: Page, dashboard_url: str):
             "planned_vol": 5,
             "traded_vol": 5,
             "open_time": "2026-01-08T09:59:00", # index 29
-            "pnl": -5.0,
+            "open_price":6000.0,
+            "realized_pnl": 150.25,
+            "unrealized_pnl":10.0,
+            # "pnl": -5.0,
             "status": "NORMAL"
         }
     ]
@@ -795,8 +807,9 @@ def test_tp_decision(page: Page, dashboard_url: str):
                     "traded_vol": 10, #成交手数
                     "open_time": "2026-01-08T11:00:00", #开仓时间
                     "tp_time": "2026-01-08T13:00:00", #止盈时间
-                    "pnl": 200.0, 
-                    "unrealized_pnl": 0.0, 
+                    "open_price":6000.0,
+                    "realized_pnl": 200.0,
+                    "unrealized_pnl":0.0,
                     "status": "NORMAL"
                 },
                 {
@@ -806,8 +819,9 @@ def test_tp_decision(page: Page, dashboard_url: str):
                     "traded_vol": 5,
                     "open_time": "2026-01-08T11:10:00",
                     "tp_time": None,
-                    "pnl": -50.0,
-                    "unrealized_pnl": -50.0,
+                    "open_price":6000.0,
+                    "realized_pnl": 0.0,
+                    "unrealized_pnl":-50.0,
                     "status": "NORMAL"
                 }
             ],
@@ -910,7 +924,9 @@ def test_demo_page(page: Page,dashboard_url: str):
                     "traded_vol":1, #成交手数
                     "open_time": "2026-01-08T09:40:00",  #开仓时间
                     "tp_time": "2026-01-08T10:40:00", #止盈时间
-                    "pnl":600.0,   #已实现盈亏
+                    "open_price":6000.0,
+                    "realized_pnl": 600.0,
+                    "unrealized_pnl":0.0,
                     "status":"NORMAL"   #状态
                 },
                 {
@@ -920,7 +936,9 @@ def test_demo_page(page: Page,dashboard_url: str):
                     "traded_vol":2, #成交手数
                     "open_time": "2026-01-08T09:50:00", #开仓时间
                     "tp_time": "2026-01-08T10:50:00", #止盈时间
-                    "pnl":-1200.0,  #已实现盈亏
+                    "open_price":6000.0,
+                    "realized_pnl": -1200.0,
+                    "unrealized_pnl":0.0,
                     "status":"NORMAL"  #状态
                 }
             ],
