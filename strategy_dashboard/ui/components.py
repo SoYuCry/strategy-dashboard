@@ -480,6 +480,7 @@ def refresh_strategy_decisions(
                         "dec_id",
                         "open_time",
                         "tp_time",
+                        "open_price",
                         "pnl",
                         "unrealized_pnl",
                         "planned_vol",
