@@ -27,7 +27,7 @@ def get_styles() -> str:
     .body--dark .db-open, .body--dark .db-vol {{ color: #cfcfcf; }}
     .body--light .db-open, .body--light .db-vol {{ color: #666; }}
     .hud-box-title{{font-size:12px;letter-spacing:1px;opacity: 0.6;}}
-    .hud-box-value{{font-size:28px;line-height:28px;font-weight:900;color:inherit;}}
+    .hud-box-value{{font-size:20px;line-height:28px;font-weight:900;color:inherit;}}
     .pnl-pos{{color:{settings.colors.up}!important;}}
     .pnl-neg{{color:{settings.colors.down}!important;}}
     .pnl-zero{{opacity: 0.8!important;}}
