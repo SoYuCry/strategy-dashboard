@@ -92,48 +92,6 @@ class MarketDetail(BaseModel):
             net_exposure=net_exposure
         )
 
-    # --- 自动计算字段：单个市场的统计信息 ---
-    
-    # @computed_field
-    # @property
-    # def total_pnl(self) -> float:
-    #     """计算该品种下所有订单的 PnL 总和"""
-    #     return sum(dec.pnl for dec in self.decisions)
-
-    # @computed_field
-    # @property
-    # def total_currency(self) -> float:
-    #     """total pnl换算的货币总额"""
-    #     return self.total_pnl * self.multiplier
-
-    # @computed_field
-    # @property
-    # def unrealized_pnl(self) -> float:
-    #     """计算该品种下所有订单的浮动 PnL 总和"""
-    #     return sum(dec.unrealized_pnl for dec in self.decisions)
-
-    # @computed_field
-    # @property
-    # def unrealized_currency(self) -> float:
-    #     """unrealized_pnl对应的货币总额"""
-    #     return self.unrealized_pnl * self.multiplier
-
-    # @computed_field
-    # @property
-    # def net_exposure(self) -> int:
-    #     """
-    #     计算该品种的净敞口 (Net Position)
-    #     多头为正，空头为负。只统计未tp的订单。
-    #     """
-    #     exposure = 0
-    #     for dec in self.decisions:
-    #         if dec.tp_time is None:
-    #             if dec.direction == Direction.LONG:
-    #                 exposure += dec.traded_vol
-    #             else:
-    #                 exposure -= dec.traded_vol
-    #     return exposure
-
 # --- 4. 全局状态层级 (TradeState) ---
 
 class TradeState(BaseModel):
@@ -166,37 +124,6 @@ class TradeState(BaseModel):
             net_exposure=net_exposure
         )
 
-    # --- 自动计算字段：全市场的统计信息 ---
-
-    # @computed_field
-    # @property
-    # def global_pnl(self) -> float:
-    #     """IC + IM 总盈亏"""
-    #     return self.ic_market.total_pnl + self.im_market.total_pnl
-    
-    # @computed_field
-    # @property
-    # def global_currency(self) -> float:
-    #     """IC + IM 总盈亏对应的货币总额"""
-    #     return self.ic_market.total_currency + self.im_market.total_currency
-
-    # @computed_field
-    # @property
-    # def global_unrealized_pnl(self) -> float:
-    #     """IC + IM 总浮动盈亏"""
-    #     return self.ic_market.unrealized_pnl + self.im_market.unrealized_pnl
-
-    # @computed_field
-    # @property
-    # def global_unrealized_currency(self) -> float:
-    #     """IC + IM 总浮动盈亏对应的货币总额"""
-    #     return self.ic_market.unrealized_currency + self.im_market.unrealized_currency
-
-    # @computed_field
-    # @property
-    # def global_exposure(self) -> int:
-    #     """IC + IM 总净敞口 (手数)"""
-    #     return self.ic_market.net_exposure + self.im_market.net_exposure
 ```
 
 展示设计：
