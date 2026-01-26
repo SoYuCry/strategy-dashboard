@@ -72,8 +72,8 @@
                 "net_exposure": 0
             },
             "strategy_level": {
-                "total_pnl": 200.0,
-                "total_currency": 40000.0,
+                "total_pnl": 0.0,
+                "total_currency": 0.0,
                 "realized_pnl": 0.0,
                 "realized_currency": 0.0,
                 "unrealized_pnl":0.0,

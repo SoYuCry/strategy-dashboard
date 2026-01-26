@@ -38,9 +38,26 @@ def mock_display_price_queue(enable_decs: bool = False):
         current_ts = f"2026-01-08T{hhmm}:00"
         payload = {
             "timestamp": current_ts,
-            "global_pnl": 0.0,
-            "global_currency": 0.0,
-            "global_exposure": 0.0
+            "global_finace": {
+                "account_level": {
+                    "total_pnl": 0.0,
+                    "total_currency": 0.0,
+                    "realized_pnl": 0.0,
+                    "realized_currency": 0.0,
+                    "unrealized_pnl":0.0,
+                    "unrealized_currency":0.0,
+                    "net_exposure": 0
+                },
+                "strategy_level": {
+                    "total_pnl": 0.0,
+                    "total_currency": 0.0,
+                    "realized_pnl": 0.0,
+                    "realized_currency": 0.0,
+                    "unrealized_pnl":0.0,
+                    "unrealized_currency":0.0,
+                    "net_exposure": 0
+                }
+            }
         }
         for mkey, mdata in market_trace.items():
             # ---- 模拟价格变动 ----
@@ -66,15 +83,32 @@ def mock_display_price_queue(enable_decs: bool = False):
 
             payload[f"{mkey}_market"] = {
                 "symbol": mdata["symbol"].upper(),
-                "multipler": 200,
+                "multiplier": 200,
                 "price_queue": mdata["prices"],
                 "decisions": mdata["decisions"],
                 "abnormal_decs": [],
                 "h_lines": [],
                 "v_lines": [],
-                "total_pnl": 0.0,
-                "total_currency": 0.0,
-                "net_exposure": 0
+                "market_finace": {
+                    "account_level": {
+                        "total_pnl": 0.0,
+                        "total_currency": 0.0,
+                        "realized_pnl": 0.0,
+                        "realized_currency": 0.0,
+                        "unrealized_pnl":0.0,
+                        "unrealized_currency":0.0,
+                        "net_exposure": 0
+                    },
+                    "strategy_level": {
+                        "total_pnl": 0.0,
+                        "total_currency": 0.0,
+                        "realized_pnl": 0.0,
+                        "realized_currency": 0.0,
+                        "unrealized_pnl":0.0,
+                        "unrealized_currency":0.0,
+                        "net_exposure": 0
+                    }
+                }
             }
 
         # ---- 发送 payload ----
@@ -100,9 +134,26 @@ def mock_display_decision_cards(abnormal_prob: float = 0.5, tp_prob: float = 0.5
         current_ts = f"2026-01-08T{hhmm}:00"
         payload = {
             "timestamp": current_ts,
-            "global_pnl": 0.0,
-            "global_currency": 0.0,
-            "global_exposure": 0.0
+            "global_finace": {
+                "account_level": {
+                    "total_pnl": 0.0,
+                    "total_currency": 0.0,
+                    "realized_pnl": 0.0,
+                    "realized_currency": 0.0,
+                    "unrealized_pnl":0.0,
+                    "unrealized_currency":0.0,
+                    "net_exposure": 0
+                },
+                "strategy_level": {
+                    "total_pnl": 0.0,
+                    "total_currency": 0.0,
+                    "realized_pnl": 0.0,
+                    "realized_currency": 0.0,
+                    "unrealized_pnl":0.0,
+                    "unrealized_currency":0.0,
+                    "net_exposure": 0
+                }
+            }
         }
         for mkey, mdata in market_trace.items():
             # ---- 固定价格 ----
@@ -128,15 +179,32 @@ def mock_display_decision_cards(abnormal_prob: float = 0.5, tp_prob: float = 0.5
 
             payload[f"{mkey}_market"] = {
                 "symbol": mdata["symbol"].upper(),
-                "multipler": 200,
+                "multiplier": 200,
                 "price_queue": mdata["prices"],
                 "decisions": mdata["decisions"],
                 "abnormal_decs": mdata["abnormal"],
                 "h_lines": [],
                 "v_lines": [],
-                "total_pnl": 0.0,
-                "total_currency": 0.0,
-                "net_exposure": 0
+                "market_finace": {
+                    "account_level": {
+                        "total_pnl": 0.0,
+                        "total_currency": 0.0,
+                        "realized_pnl": 0.0,
+                        "realized_currency": 0.0,
+                        "unrealized_pnl":0.0,
+                        "unrealized_currency":0.0,
+                        "net_exposure": 0
+                    },
+                    "strategy_level": {
+                        "total_pnl": 0.0,
+                        "total_currency": 0.0,
+                        "realized_pnl": 0.0,
+                        "realized_currency": 0.0,
+                        "unrealized_pnl":0.0,
+                        "unrealized_currency":0.0,
+                        "net_exposure": 0
+                    }
+                }
             }
 
         # ---- 发送 payload ----
@@ -162,23 +230,74 @@ def mock_display_banner():
             "timestamp": current_ts,
             "ic_market": {
                 "symbol": "IC",
-                "multipler": 200,
-                "total_pnl": ic_pnl,
-                "total_currency": ic_pnl * 200,
-                "net_exposure": random.randint(-30, 30),
+                "multiplier": 200,
+                "market_finace": {
+                    "account_level": {
+                        "total_pnl": ic_pnl,
+                        "total_currency": ic_pnl * 200,
+                        "realized_pnl": 0.0,
+                        "realized_currency": 0.0,
+                        "unrealized_pnl":0.0,
+                        "unrealized_currency":0.0,
+                        "net_exposure": random.randint(-30, 30)
+                    },
+                    "strategy_level": {
+                        "total_pnl": ic_pnl,
+                        "total_currency": ic_pnl * 200,
+                        "realized_pnl": 0.0,
+                        "realized_currency": 0.0,
+                        "unrealized_pnl":0.0,
+                        "unrealized_currency":0.0,
+                        "net_exposure": random.randint(-30, 30)
+                    }
+                },
                 "decisions": [],
             },
             "im_market": {
                 "symbol": "IM",
-                "multipler": 200,
-                "total_pnl": im_pnl,
-                "total_currency": im_pnl * 200,
-                "net_exposure": random.randint(-50, 50)
+                "multiplier": 200,
+                "market_finace": {
+                    "account_level": {
+                        "total_pnl": im_pnl,
+                        "total_currency": im_pnl * 200,
+                        "realized_pnl": 0.0,
+                        "realized_currency": 0.0,
+                        "unrealized_pnl":0.0,
+                        "unrealized_currency":0.0,
+                        "net_exposure": random.randint(-30, 30)
+                    },
+                    "strategy_level": {
+                        "total_pnl": im_pnl,
+                        "total_currency": im_pnl * 200,
+                        "realized_pnl": 0.0,
+                        "realized_currency": 0.0,
+                        "unrealized_pnl":0.0,
+                        "unrealized_currency":0.0,
+                        "net_exposure": random.randint(-30, 30)
+                    }
+                }
             }
         }
-        payload["global_pnl"] = round(payload["ic_market"]["total_pnl"] + payload["im_market"]["total_pnl"], 2)
-        payload["global_currency"] = round(payload["ic_market"]["total_currency"] + payload["im_market"]["total_currency"], 2)
-        payload["global_exposure"] = payload["ic_market"]["net_exposure"] + payload["im_market"]["net_exposure"]
+        payload["global_finace"] = {
+            "account_level": {
+                "total_pnl":round(payload["ic_market"]["market_finace"]["account_level"]["total_pnl"] + payload["im_market"]["market_finace"]["account_level"]["total_pnl"], 2),
+                "total_currency": round(payload["ic_market"]["market_finace"]["account_level"]["total_currency"] + payload["im_market"]["market_finace"]["account_level"]["total_currency"], 2),
+                "realized_pnl": 0.0,
+                "realized_currency": 0.0,
+                "unrealized_pnl":0.0,
+                "unrealized_currency":0.0,
+                "net_exposure": payload["ic_market"]["market_finace"]["account_level"]["net_exposure"] + payload["im_market"]["market_finace"]["account_level"]["net_exposure"]
+            },
+            "strategy_level": {
+                "total_pnl": round(payload["ic_market"]["market_finace"]["strategy_level"]["total_pnl"] + payload["im_market"]["market_finace"]["strategy_level"]["total_pnl"], 2),
+                "total_currency": round(payload["ic_market"]["market_finace"]["strategy_level"]["total_currency"] + payload["im_market"]["market_finace"]["strategy_level"]["total_currency"], 2),
+                "realized_pnl": 0.0,
+                "realized_currency": 0.0,
+                "unrealized_pnl":0.0,
+                "unrealized_currency":0.0,
+                "net_exposure": payload["ic_market"]["market_finace"]["strategy_level"]["net_exposure"] + payload["im_market"]["market_finace"]["strategy_level"]["net_exposure"]
+            }
+        }
 
         # ---- 发送 payload ----
         try:
@@ -231,9 +350,26 @@ def mock_real_day_quick_start():
         current_ts = f"2026-01-08T{hhmm}:00"
         payload = {
             "timestamp": current_ts,
-            "global_pnl": 0.0,
-            "global_currency": 0.0,
-            "global_exposure": 0.0
+            "global_finace": {
+                "account_level": {
+                    "total_pnl": 0.0,
+                    "total_currency": 0.0,
+                    "realized_pnl": 0.0,
+                    "realized_currency": 0.0,
+                    "unrealized_pnl":0.0,
+                    "unrealized_currency":0.0,
+                    "net_exposure": 0
+                },
+                "strategy_level": {
+                    "total_pnl": 0.0,
+                    "total_currency": 0.0,
+                    "realized_pnl": 0.0,
+                    "realized_currency": 0.0,
+                    "unrealized_pnl":0.0,
+                    "unrealized_currency":0.0,
+                    "net_exposure": 0
+                }
+            }
         }
         for mkey, mdata in market_trace.items():
             # ---- 依据IC/IM选择开单概率 ----
@@ -260,6 +396,7 @@ def mock_real_day_quick_start():
                     "open_time": current_ts,
                     "tp_time": None,
                     "pnl": 0,
+                    "unrealized_pnl": 0.0,
                     "status": "NORMAL" if not is_abnormal else "ABNORMAL"
                 }
                 mdata["decisions"].append(decision)
@@ -288,21 +425,54 @@ def mock_real_day_quick_start():
                     dec["pnl"] = dec["unrealized_pnl"]
 
             # ---- 计算汇总指标 ----
-            total_pnl = sum(d["pnl"] for d in mdata["decisions"])
-            total_exposure = sum(
+            # total_pnl = sum(d["pnl"] for d in mdata["decisions"])
+
+            realized_pnl = sum(d["pnl"] for d in mdata["decisions"] if d["tp_time"] is not None)
+            unrealized_pnl = sum(d["unrealized_pnl"] for d in mdata["decisions"] if d["tp_time"] is None)
+            total_pnl = realized_pnl + unrealized_pnl
+            net_exposure = sum(
                 (
-                    (d["traded_vol"] * (1 if d["direction"] == "LONG" else -1))
-                    if d["tp_time"] is None
-                    else 0  # tp单敞口归零
+                    d["traded_vol"] * (1 if d["direction"] == "LONG" else -1)
                 )
-                for d in mdata["decisions"]
+                for d in mdata["decisions"] if d["tp_time"] is None
             )
+
+            # 构造 market_finace 结构
+            market_finace = {
+                "account_level": {
+                    "total_pnl": round(total_pnl, 2),
+                    "total_currency": round(total_pnl * 200, 2),
+                    "realized_pnl": round(realized_pnl, 2),
+                    "realized_currency": round(realized_pnl * 200, 2),
+                    "unrealized_pnl": round(unrealized_pnl, 2),
+                    "unrealized_currency": round(unrealized_pnl * 200, 2),
+                    "net_exposure": net_exposure
+                },
+                "strategy_level": {
+                    "total_pnl": round(total_pnl, 2),
+                    "total_currency": round(total_pnl * 200, 2),
+                    "realized_pnl": round(realized_pnl, 2),
+                    "realized_currency": round(realized_pnl * 200, 2),
+                    "unrealized_pnl": round(unrealized_pnl, 2),
+                    "unrealized_currency": round(unrealized_pnl * 200, 2),
+                    "net_exposure": net_exposure
+                }
+            }
+
+            # total_exposure = sum(
+            #     (
+            #         (d["traded_vol"] * (1 if d["direction"] == "LONG" else -1))
+            #         if d["tp_time"] is None
+            #         else 0  # tp单敞口归零
+            #     )
+            #     for d in mdata["decisions"]
+            # )
             if hhmm >= "11:10":
                 h_lines = [
                     {"value": mdata["price_base"], "label": "Base", "color": "#666"},
                     {"value": mdata["price_base"] + 50, "label": "R1", "color": "#f44"},
                     {"value": mdata["price_base"] - 50, "label": "S1", "color": "#4f4"},
-                    {"value": 6000.0, "label": "Break Even", "color": "#ff0000"}, # 红色
+                    {"value": 6005.0, "label": "Break Even", "color": "#ff0000"}, # 红色
                     {"value": 5995.0, "label": "Alert", "color": "#00ff00"}, # 绿色
                 ]
             else:
@@ -312,7 +482,7 @@ def mock_real_day_quick_start():
                 ]
             payload[f"{mkey}_market"] = {
                 "symbol": mdata["symbol"].upper(),
-                "multipler": 200,
+                "multiplier": 200,
                 "price_queue": mdata["prices"],
                 "decisions": mdata["decisions"],
                 "abnormal_decs": mdata["abnormal"],
@@ -320,17 +490,16 @@ def mock_real_day_quick_start():
                 "v_lines": [
                     {"value": "10:30", "label": "Vol Spike", "color": "#fa0"}
                 ],
-                "total_pnl": round(total_pnl, 2),
-                "total_currency": round(total_pnl * 200, 2),
-                "net_exposure": total_exposure
+                "market_finace": market_finace
             }
 
-            payload["global_pnl"] += total_pnl
-            payload["global_currency"] += total_pnl * 200
-            payload["global_exposure"] += total_exposure
+            for level in ["account_level", "strategy_level"]:
+                for field in payload["global_finace"][level]:
+                    payload["global_finace"][level][field] += market_finace[level][field]
 
-        payload["global_pnl"] = round(payload["global_pnl"], 2)
-        payload["global_currency"] = round(payload["global_currency"], 2)
+        for level in ["account_level", "strategy_level"]:
+            for field in ["total_pnl", "total_currency", "realized_pnl", "realized_currency", "unrealized_pnl", "unrealized_currency"]:
+                payload["global_finace"][level][field] = round(payload["global_finace"][level][field], 2)
 
         # ---- 发送 payload ----
         try:
@@ -346,6 +515,6 @@ def mock_real_day_quick_start():
 if __name__ == "__main__":
     # mock_display_price_queue(enable_decs=True)
     # mock_display_decision_cards(abnormal_prob=0.5, tp_prob=0.5)
-    # mock_display_banner()
+    mock_display_banner()
     # mock_display_auxilary_lines()  # TODO
-    mock_real_day_quick_start()
+    # mock_real_day_quick_start()

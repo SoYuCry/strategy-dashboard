@@ -15,20 +15,22 @@ DEFAULT_MARK_LINES = [
     {
         "xAxis": "11:00",
         "lineStyle": {"color": "#ec4899", "type": "dashed", "width": 2, "opacity": 0.8},
-        "label": {"show": True, "formatter": "11:00", "position": "end"},
+        "label": {"show": True, "formatter": "11:00", "position": "end","opacity": 1, "color": "#e5d4d4"},
     },
     {
         "xAxis": "13:30",
         "lineStyle": {"color": "#ec4899", "type": "dashed", "width": 2, "opacity": 0.8},
-        "label": {"show": True, "formatter": "13:30", "position": "end"},
+        "label": {"show": True, "formatter": "13:30", "position": "end","opacity": 1, "color": "#e5d4d4"},
     },
     {
         "xAxis": "09:30",
         "lineStyle": {"color": "#666", "type": "solid", "width": 1, "opacity": 0.4},
+        "label": {"opacity": 1, "color": "#e5d4d4"},
     },
     {
         "xAxis": "15:00",
         "lineStyle": {"color": "#666", "type": "solid", "width": 1, "opacity": 0.4},
+        "label": {"opacity": 1, "color": "#e5d4d4"},
     },
 ]
 
@@ -186,7 +188,7 @@ def make_chart_options(strategy: str):
                 },
                 "markLine": {
                     "symbol": ["none", "none"],
-                    "label": {"show": True, "position": "end", "fontSize": 10},
+                    "label": {"show": True, "position": "end", "fontSize": 10, "opacity": 1, "color": "#e5d4d4"},
                     "lineStyle": {"type": "dashed", "width": 1, "opacity": 0.6},
                     "data": list(DEFAULT_MARK_LINES),
                 },
@@ -210,7 +212,7 @@ def refresh_mark_lines(payload_market: Dict[str, Any]) -> List[Dict[str, Any]]:
             mark_lines.append(
                 {
                     "yAxis": float(val),
-                    "label": {"formatter": str(label) if label else ""},
+                    "label": {"formatter": str(label) if label else "", "opacity": 1, "color": "#e5d4d4"},
                     "lineStyle": {"color": color, "width": 1},
                 }
             )
@@ -227,7 +229,7 @@ def refresh_mark_lines(payload_market: Dict[str, Any]) -> List[Dict[str, Any]]:
                 mark_lines.append(
                     {
                         "xAxis": hhmm,
-                        "label": {"show": True, "formatter": str(label) if label else ""},
+                        "label": {"show": True, "formatter": str(label) if label else "", "opacity": 1, "color": "#e5d4d4"},
                         "lineStyle": {"color": color, "width": 1.5},
                     }
                 )
