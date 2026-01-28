@@ -570,8 +570,8 @@ def mock_query_db_payload():
                     logger.info(f"成功 | Timestamp: {trade_data['timestamp']} | Global PnL: {trade_data['global_finace']['account_pnl']}")
                     
                     now = datetime.now()
-                    trade_data["timestamp"] = now.strftime('%Y-%m-%dT%H:%M:%S')
-                    logger.info(f"Timestamp: {trade_data['timestamp']} timestamp_db: {trade_data['db_timestamp']}/{timestamp_mm}  Timestamp_now: {timestamp_now} 本地时间: {now.strftime('%Y-%m-%d %H:%M:%S')} \n| Global PnL: {trade_data['global_finace']['account_pnl']}")
+                    trade_data["timestamp"] = timestamp_now
+                    logger.info(f"Timestamp: {trade_data['timestamp']} timestamp_db: {trade_data['db_timestamp']}/{timestamp_mm} 本地时间: {now.strftime('%Y-%m-%d %H:%M:%S')} \n| Global PnL: {trade_data['global_finace']['account_pnl']}")
 
                     query_duration = time.perf_counter() - query_start_time
                     logger.info(f"SQL 查询执行完毕，耗时: {query_duration:.3f} 秒，返回行数: {len(rows)}")
