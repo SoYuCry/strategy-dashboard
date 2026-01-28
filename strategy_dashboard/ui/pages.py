@@ -26,11 +26,11 @@ def build_header(dm=None):
                         ui.label("GLOBAL EXPOSURE").classes("text-caption text-grey")
                         lbl_exposure_account = ui.label("0 lots").classes("text-h6 font-mono")
                     with ui.column().classes("items-end gap-0"):
-                        ui.label("GLOBAL PnL(R_PNL,U_PNL)").classes("text-caption text-grey")
-                        lbl_total_pnl_account = ui.label("0.00(0.00,0.00)").classes("text-h6 text-bold font-mono")
+                        ui.label("GLOBAL PnL").classes("text-caption text-grey")
+                        lbl_total_pnl_account = ui.label("0.00").classes("text-h6 text-bold font-mono")
                     with ui.column().classes("items-end gap-0"):
                         ui.label("GLOBAL Currency(¥)").classes("text-caption text-grey")
-                        lbl_total_currency_account = ui.label("0.00(0.00,0.00)").classes("text-h6 text-bold font-mono")
+                        lbl_total_currency_account = ui.label("0.00").classes("text-h6 text-bold font-mono")
             
             # STRATEGY 分组
             with ui.column().classes("gap-4"):
@@ -55,6 +55,9 @@ def build_header(dm=None):
             with ui.column().classes("items-end gap-0"):
                 ui.label("LAST UPDATE").classes("text-caption text-grey")
                 lbl_last_update = ui.label("-").classes("text-h6 font-mono")
+            with ui.column().classes("items-end gap-0"):
+                ui.label("DB UPDATE").classes("text-caption text-grey")
+                lbl_db_update = ui.label("-").classes("text-h6 font-mono")
 
     return {
         "lbl_exposure_account": lbl_exposure_account,
@@ -64,6 +67,7 @@ def build_header(dm=None):
         "lbl_total_pnl_strategy": lbl_total_pnl_strategy,
         "lbl_total_currency_strategy": lbl_total_currency_strategy,
         "lbl_last_update": lbl_last_update,
+        "lbl_db_update":lbl_db_update,
         "btn_theme": btn_theme,
     }
 
@@ -108,11 +112,11 @@ def build_strategy_cards_section():
                                     ui.label("EXPOSURE").classes("hud-box-title db-mono")
                                     lbl_exposure_account = ui.label("0.0 lots").classes("hud-box-value db-mono")
                                 with ui.element("div").classes("hud-box"):
-                                    ui.label("PnL(R_Pnl,U_Pnl)").classes("hud-box-title db-mono")
-                                    lbl_total_pnl_account = ui.label("+0.00(+0.00,+0.00)").classes("hud-box-value db-mono")
+                                    ui.label("PnL").classes("hud-box-title db-mono")
+                                    lbl_total_pnl_account = ui.label("+0.00").classes("hud-box-value db-mono")
                                 with ui.element("div").classes("hud-box"):
                                     ui.label("CURRENCY(¥)").classes("hud-box-title db-mono")
-                                    lbl_total_currency_account = ui.label("+0.00(+0.00,+0.00)").classes("hud-box-value db-mono")
+                                    lbl_total_currency_account = ui.label("+0.00").classes("hud-box-value db-mono")
                         
                         with ui.column().classes("gap-4"):
                             ui.label("STRATEGY").classes("text-h5 text-bold")
@@ -213,34 +217,30 @@ def init_dashboard():
 
             # Update Header
             header_handles["lbl_last_update"].text = str(payload.get("timestamp") or "-")
+            header_handles["lbl_db_update"].text = str(payload.get("db_timestamp") or "-")
+
 
             #依据最新的
             global_data = payload.get("global_finace")
-            account_data = global_data.get("account_level")
-            account_total_pnl = float(account_data.get("total_pnl",0.0))
-            account_total_currency = float(account_data.get("total_currency",0.0))
-            account_realized_pnl = float(account_data.get("realized_pnl",0.0))
-            account_realized_currency = float(account_data.get("realized_currency",0.0))
-            account_unrealized_pnl = float(account_data.get("unrealized_pnl",0.0))
-            account_unrealized_currency = float(account_data.get("unrealized_currency",0.0))
-            account_net_exposure = float(account_data.get("net_exposure",0.0))
+            account_total_pnl = float(global_data.get("account_pnl",0.0))
+            account_total_currency = float(global_data.get("account_currency",0.0))
+            account_net_exposure = float(global_data.get("account_net_exposure",0.0))
             
-            strategy_data = global_data.get("strategy_level")
-            strategy_total_pnl = float(strategy_data.get("total_pnl",0.0))
-            strategy_total_currency = float(strategy_data.get("total_currency",0.0))
-            strategy_realized_pnl = float(strategy_data.get("realized_pnl",0.0))
-            strategy_realized_currency = float(strategy_data.get("realized_currency",0.0))
-            strategy_unrealized_pnl = float(strategy_data.get("unrealized_pnl",0.0))
-            strategy_unrealized_currency = float(strategy_data.get("unrealized_currency",0.0))
-            strategy_net_exposure = float(strategy_data.get("net_exposure",0.0))
+            strategy_total_pnl = float(global_data.get("total_pnl",0.0))
+            strategy_total_currency = float(global_data.get("total_currency",0.0))
+            strategy_realized_pnl = float(global_data.get("realized_pnl",0.0))
+            strategy_realized_currency = float(global_data.get("realized_currency",0.0))
+            strategy_unrealized_pnl = float(global_data.get("unrealized_pnl",0.0))
+            strategy_unrealized_currency = float(global_data.get("unrealized_currency",0.0))
+            strategy_net_exposure = float(global_data.get("net_exposure",0.0))
 
             header_handles["lbl_exposure_account"].text = f"{account_net_exposure} lots"
-            header_handles["lbl_total_pnl_account"].text = f"{account_total_pnl:+.2f}({account_realized_pnl:+.2f},{account_unrealized_pnl:+.2f})"
+            header_handles["lbl_total_pnl_account"].text = f"{account_total_pnl:+.2f}"
             header_handles["lbl_total_pnl_account"].classes(
                 remove="text-green-400 text-red-400",
                 add=("text-red-400" if account_total_pnl >= 0 else "text-green-400"),
             )
-            header_handles["lbl_total_currency_account"].text = f"{account_total_currency:+.2f}({account_realized_currency:+.2f},{account_unrealized_currency:+.2f})"
+            header_handles["lbl_total_currency_account"].text = f"{account_total_currency:+.2f}"
             header_handles["lbl_total_currency_account"].classes(
                 remove="text-green-400 text-red-400",
                 add=("text-red-400" if account_total_currency >= 0 else "text-green-400"),
@@ -265,30 +265,24 @@ def init_dashboard():
                     price_queue = market_data.get("price_queue")
 
                     market_finace_data = market_data.get("market_finace")
-                    market_account_data = market_finace_data.get("account_level")
-                    market_strategy_data = market_finace_data.get("strategy_level")
 
                     ui_ref = strategy_ui[sname]
 
-                    market_account_total_pul = float(market_account_data.get("total_pnl", 0.0))
-                    market_account_total_cur = float(market_account_data.get("total_currency", 0.0))
-                    market_account_realized_pnl = float(market_account_data.get("realized_pnl", 0.0))
-                    market_account_realized_cur = float(market_account_data.get("realized_currency", 0.0))
-                    market_account_unrealized_pnl = float(market_account_data.get("unrealized_pnl", 0.0))
-                    market_account_unrealized_currency = float(market_account_data.get("unrealized_currency", 0.0))
-                    market_account_net_exp = float(market_account_data.get("net_exposure", 0.0))
+                    market_account_total_pul = float(market_finace_data.get("account_pnl", 0.0))
+                    market_account_total_cur = float(market_finace_data.get("account_currency", 0.0))
+                    market_account_net_exp = float(market_finace_data.get("account_net_exposure", 0.0))
 
-                    market_strategy_total_pul = float(market_strategy_data.get("total_pnl", 0.0))
-                    market_strategy_total_cur = float(market_strategy_data.get("total_currency", 0.0))
-                    market_strategy_realized_pnl = float(market_strategy_data.get("realized_pnl", 0.0))
-                    market_strategy_realized_cur = float(market_strategy_data.get("realized_currency", 0.0))
-                    market_strategy_unrealized_pnl = float(market_strategy_data.get("unrealized_pnl", 0.0))
-                    market_strategy_unrealized_currency = float(market_strategy_data.get("unrealized_currency", 0.0))
-                    market_strategy_net_exp = float(market_strategy_data.get("net_exposure", 0.0))
+                    market_strategy_total_pul = float(market_finace_data.get("total_pnl", 0.0))
+                    market_strategy_total_cur = float(market_finace_data.get("total_currency", 0.0))
+                    market_strategy_realized_pnl = float(market_finace_data.get("realized_pnl", 0.0))
+                    market_strategy_realized_cur = float(market_finace_data.get("realized_currency", 0.0))
+                    market_strategy_unrealized_pnl = float(market_finace_data.get("unrealized_pnl", 0.0))
+                    market_strategy_unrealized_currency = float(market_finace_data.get("unrealized_currency", 0.0))
+                    market_strategy_net_exp = float(market_finace_data.get("net_exposure", 0.0))
 
-                    ui_ref["lbl_total_pnl_account"].text = f"{market_account_total_pul:+.2f}({market_account_realized_pnl:+.2f},{market_account_unrealized_pnl:+.2f})"
+                    ui_ref["lbl_total_pnl_account"].text = f"{market_account_total_pul:+.2f}"
                     ui_ref["lbl_total_pnl_account"].classes(remove="pnl-pos pnl-neg pnl-zero", add=pnl_class(market_account_total_pul))
-                    ui_ref["lbl_total_currency_account"].text = f"{market_account_total_cur:+.2f}({market_account_realized_cur:+.2f},{market_account_unrealized_currency:+.2f})"
+                    ui_ref["lbl_total_currency_account"].text = f"{market_account_total_cur:+.2f}"
                     ui_ref["lbl_total_currency_account"].classes(remove="pnl-pos pnl-neg pnl-zero", add=pnl_class(market_account_total_cur))
                     ui_ref["lbl_exposure_account"].text = f"{market_account_net_exp:g} lots"
 

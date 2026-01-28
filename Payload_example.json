@@ -35,24 +35,16 @@
         ],
         "abnormal_decs": [],
         "market_finace": {
-            "account_level": {
-                "total_pnl": 200.0,
-                "total_currency": 40000.0,
-                "realized_pnl": 200.0,
-                "realized_currency": 40000.0,
-                "unrealized_pnl":0.0,
-                "unrealized_currency":0.0,
-                "net_exposure": 5
-            },
-            "strategy_level": {
-                "total_pnl": 200.0,
-                "total_currency": 40000.0,
-                "realized_pnl": 0.0,
-                "realized_currency": 0.0,
-                "unrealized_pnl":0.0,
-                "unrealized_currency":0.0,
-                "net_exposure": 0
-            }
+            "account_pnl":  0.0,
+            "account_currency": 0.0,
+            "account_net_exposure": 0,
+            "total_pnl": 0.0,
+            "total_currency": 0.0,
+            "realized_pnl": 0.0,
+            "realized_currency": 0.0,
+            "unrealized_pnl":0.0,
+            "unrealized_currency":0.0,
+            "net_exposure": 0
         }
     },
     "im_market": {
@@ -62,44 +54,28 @@
         "decisions": [],
         "abnormal_decs": [],
         "market_finace": {
-            "account_level": {
-                "total_pnl": 0.0,
-                "total_currency": 0.0,
-                "realized_pnl": 0.0,
-                "realized_currency": 0.0,
-                "unrealized_pnl":0.0,
-                "unrealized_currency":0.0,
-                "net_exposure": 0
-            },
-            "strategy_level": {
-                "total_pnl": 0.0,
-                "total_currency": 0.0,
-                "realized_pnl": 0.0,
-                "realized_currency": 0.0,
-                "unrealized_pnl":0.0,
-                "unrealized_currency":0.0,
-                "net_exposure": 0
-            }
-        }
-    },
-    "global_finace": {
-        "account_level": {
-            "total_pnl": 200.0,
-            "total_currency": 40000.0,
-            "realized_pnl": 200.0,
-            "realized_currency": 40000.0,
-            "unrealized_pnl":0.0,
-            "unrealized_currency":0.0,
-            "net_exposure": 5
-        },
-        "strategy_level": {
-            "total_pnl": 200.0,
-            "total_currency": 40000.0,
+            "account_pnl":  0.0,
+            "account_currency": 0.0,
+            "account_net_exposure": 0,
+            "total_pnl": 0.0,
+            "total_currency": 0.0,
             "realized_pnl": 0.0,
             "realized_currency": 0.0,
             "unrealized_pnl":0.0,
             "unrealized_currency":0.0,
             "net_exposure": 0
         }
+    },
+    "global_finace": {
+        "account_pnl":  0.0,
+        "account_currency": 0.0,
+        "account_net_exposure": 0,
+        "total_pnl": 0.0,
+        "total_currency": 0.0,
+        "realized_pnl": 0.0,
+        "realized_currency": 0.0,
+        "unrealized_pnl":0.0,
+        "unrealized_currency":0.0,
+        "net_exposure": 0
     }
 }

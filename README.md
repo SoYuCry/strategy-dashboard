@@ -42,8 +42,11 @@ class TradeDecision(BaseModel):
     status: DecisionStatus = DecisionStatus.NORMAL
 # --- 3. 单个市场层级 (如 IC 或 IM) ---
 
-class FinaceMetrics(BaseModel):
-    """账户指标"""
+class FinaceInfo(BaseModel):
+    """财务信息"""
+    account_total_pnl: float = 0.0
+    account_total_currency: float = 0.0
+    account_net_exposure: int = 0
     total_pnl: float = 0.0
     total_currency: float = 0.0
     realized_pnl: float = 0.0
@@ -69,28 +72,8 @@ class MarketDetail(BaseModel):
     # 该市场下所有异常decision的ID列表
     abnormal_decs: List[int] = Field(default_factory=list)
 
-    account_level: FinaceMetrics = Field(default_factory=FinaceMetrics)
-    strategy_level: FinaceMetrics = Field(default_factory=FinaceMetrics)
+    market_finace: FinaceInfo = Field(default_factory=FinaceInfo)
 
-    @computed_field
-    @property
-    def account_levels(self) -> FinaceMetrics:
-        total_pnl = sum(dec.realized_pnl + dec.unrealized_pnl for dec in self.decisions)
-        realized_pnl = sum(dec.realized_pnl for dec in self.decisions)
-        unrealized_pnl = sum(dec.unrealized_pnl for dec in self.decisions)
-        net_exposure = sum(
-            dec.traded_vol if dec.direction == Direction.LONG else -dec.traded_vol
-            for dec in self.decisions if dec.tp_time is None
-        )
-        return FinaceMetrics(
-            total_pnl=total_pnl,
-            total_currency=total_pnl * self.multiplier,
-            realized_pnl=realized_pnl,
-            realized_currency=realized_pnl * self.multiplier,
-            unrealized_pnl=unrealized_pnl,
-            unrealized_currency=unrealized_pnl * self.multiplier,
-            net_exposure=net_exposure
-        )
 
 # --- 4. 全局状态层级 (TradeState) ---
 
@@ -104,25 +87,7 @@ class TradeState(BaseModel):
     ic_market: MarketDetail = Field(default_factory=lambda: MarketDetail(symbol="IC", multiplier=200))
     im_market: MarketDetail = Field(default_factory=lambda: MarketDetail(symbol="IM", multiplier=200))
 
-    account_level: FinaceMetrics = Field(default_factory=FinaceMetrics)
-    strategy_level: FinaceMetrics = Field(default_factory=FinaceMetrics)
-
-    @computed_field
-    @property
-    def account_levels(self) -> FinaceMetrics:
-        total_pnl = sum(ic_market.total_pnl + im_market.total_pnl)
-        realized_pnl = sum(ic_market.realized_pnl + im_market.realized_pnl)
-        unrealized_pnl = sum(ic_market.unrealized_pnl + im_market.unrealized_pnl)
-        net_exposure = sum(ic_market.net_exposure + im_market.net_exposure)
-        return FinaceMetrics(
-            total_pnl=total_pnl,
-            total_currency=total_pnl * self.multiplier,
-            realized_pnl=realized_pnl,
-            realized_currency=realized_pnl * self.multiplier,
-            unrealized_pnl=unrealized_pnl,
-            unrealized_currency=unrealized_pnl * self.multiplier,
-            net_exposure=net_exposure
-        )
+    global_finace: FinaceInfo = Field(default_factory=FinaceInfo)
 
 ```
 

@@ -1,11 +1,23 @@
+import psycopg
+from psycopg.rows import dict_row, DictRow
+import time
+from loguru import logger
+from decimal import Decimal
+
 import time
 import random
 import requests
 from datetime import datetime, timedelta
 
+
+
 # 配置
 API_URL = "http://localhost:8085/api/trade_state"
 REFRESH_INTERVAL = 0.5  # 模拟每 0.5 秒更新一次“分钟”数据
+
+GET_INTERVAL = 5
+DB_URL = "postgresql://gts_readonly:GtsReadOnly@192.168.110.34:5432/gts"
+logger.add("MOCK_payload.log", rotation="5 MB")
 
 def generate_trading_minutes():
     """生成 240 分钟的交易时间轴字符串列表"""
@@ -39,24 +51,16 @@ def mock_display_price_queue(enable_decs: bool = False):
         payload = {
             "timestamp": current_ts,
             "global_finace": {
-                "account_level": {
-                    "total_pnl": 0.0,
-                    "total_currency": 0.0,
-                    "realized_pnl": 0.0,
-                    "realized_currency": 0.0,
-                    "unrealized_pnl":0.0,
-                    "unrealized_currency":0.0,
-                    "net_exposure": 0
-                },
-                "strategy_level": {
-                    "total_pnl": 0.0,
-                    "total_currency": 0.0,
-                    "realized_pnl": 0.0,
-                    "realized_currency": 0.0,
-                    "unrealized_pnl":0.0,
-                    "unrealized_currency":0.0,
-                    "net_exposure": 0
-                }
+                "account_pnl":  0.0,
+                "account_currency": 0.0,
+                "account_net_exposure": 0,
+                "total_pnl": 0.0,
+                "total_currency": 0.0,
+                "realized_pnl": 0.0,
+                "realized_currency": 0.0,
+                "unrealized_pnl":0.0,
+                "unrealized_currency":0.0,
+                "net_exposure": 0
             }
         }
         for mkey, mdata in market_trace.items():
@@ -90,24 +94,16 @@ def mock_display_price_queue(enable_decs: bool = False):
                 "h_lines": [],
                 "v_lines": [],
                 "market_finace": {
-                    "account_level": {
-                        "total_pnl": 0.0,
-                        "total_currency": 0.0,
-                        "realized_pnl": 0.0,
-                        "realized_currency": 0.0,
-                        "unrealized_pnl":0.0,
-                        "unrealized_currency":0.0,
-                        "net_exposure": 0
-                    },
-                    "strategy_level": {
-                        "total_pnl": 0.0,
-                        "total_currency": 0.0,
-                        "realized_pnl": 0.0,
-                        "realized_currency": 0.0,
-                        "unrealized_pnl":0.0,
-                        "unrealized_currency":0.0,
-                        "net_exposure": 0
-                    }
+                    "account_pnl":  0.0,
+                    "account_currency": 0.0,
+                    "account_net_exposure": 0,
+                    "total_pnl": 0.0,
+                    "total_currency": 0.0,
+                    "realized_pnl": 0.0,
+                    "realized_currency": 0.0,
+                    "unrealized_pnl":0.0,
+                    "unrealized_currency":0.0,
+                    "net_exposure": 0
                 }
             }
 
@@ -135,24 +131,16 @@ def mock_display_decision_cards(abnormal_prob: float = 0.5, tp_prob: float = 0.5
         payload = {
             "timestamp": current_ts,
             "global_finace": {
-                "account_level": {
-                    "total_pnl": 0.0,
-                    "total_currency": 0.0,
-                    "realized_pnl": 0.0,
-                    "realized_currency": 0.0,
-                    "unrealized_pnl":0.0,
-                    "unrealized_currency":0.0,
-                    "net_exposure": 0
-                },
-                "strategy_level": {
-                    "total_pnl": 0.0,
-                    "total_currency": 0.0,
-                    "realized_pnl": 0.0,
-                    "realized_currency": 0.0,
-                    "unrealized_pnl":0.0,
-                    "unrealized_currency":0.0,
-                    "net_exposure": 0
-                }
+                "account_pnl":  0.0,
+                "account_currency": 0.0,
+                "account_net_exposure": 0,
+                "total_pnl": 0.0,
+                "total_currency": 0.0,
+                "realized_pnl": 0.0,
+                "realized_currency": 0.0,
+                "unrealized_pnl":0.0,
+                "unrealized_currency":0.0,
+                "net_exposure": 0
             }
         }
         for mkey, mdata in market_trace.items():
@@ -186,24 +174,16 @@ def mock_display_decision_cards(abnormal_prob: float = 0.5, tp_prob: float = 0.5
                 "h_lines": [],
                 "v_lines": [],
                 "market_finace": {
-                    "account_level": {
-                        "total_pnl": 0.0,
-                        "total_currency": 0.0,
-                        "realized_pnl": 0.0,
-                        "realized_currency": 0.0,
-                        "unrealized_pnl":0.0,
-                        "unrealized_currency":0.0,
-                        "net_exposure": 0
-                    },
-                    "strategy_level": {
-                        "total_pnl": 0.0,
-                        "total_currency": 0.0,
-                        "realized_pnl": 0.0,
-                        "realized_currency": 0.0,
-                        "unrealized_pnl":0.0,
-                        "unrealized_currency":0.0,
-                        "net_exposure": 0
-                    }
+                    "account_pnl":  0.0,
+                    "account_currency": 0.0,
+                    "account_net_exposure": 0,
+                    "total_pnl": 0.0,
+                    "total_currency": 0.0,
+                    "realized_pnl": 0.0,
+                    "realized_currency": 0.0,
+                    "unrealized_pnl":0.0,
+                    "unrealized_currency":0.0,
+                    "net_exposure": 0
                 }
             }
 
@@ -232,24 +212,16 @@ def mock_display_banner():
                 "symbol": "IC",
                 "multiplier": 200,
                 "market_finace": {
-                    "account_level": {
-                        "total_pnl": ic_pnl,
-                        "total_currency": ic_pnl * 200,
-                        "realized_pnl": 0.0,
-                        "realized_currency": 0.0,
-                        "unrealized_pnl":0.0,
-                        "unrealized_currency":0.0,
-                        "net_exposure": random.randint(-30, 30)
-                    },
-                    "strategy_level": {
-                        "total_pnl": ic_pnl,
-                        "total_currency": ic_pnl * 200,
-                        "realized_pnl": 0.0,
-                        "realized_currency": 0.0,
-                        "unrealized_pnl":0.0,
-                        "unrealized_currency":0.0,
-                        "net_exposure": random.randint(-30, 30)
-                    }
+                    "account_pnl":  ic_pnl,
+                    "account_currency": ic_pnl * 200,
+                    "account_net_exposure": random.randint(-30, 30),
+                    "total_pnl": ic_pnl,
+                    "total_currency": ic_pnl * 200,
+                    "realized_pnl": 0.0,
+                    "realized_currency": 0.0,
+                    "unrealized_pnl":0.0,
+                    "unrealized_currency":0.0,
+                    "net_exposure": random.randint(-30, 30)
                 },
                 "decisions": [],
             },
@@ -257,46 +229,30 @@ def mock_display_banner():
                 "symbol": "IM",
                 "multiplier": 200,
                 "market_finace": {
-                    "account_level": {
-                        "total_pnl": im_pnl,
-                        "total_currency": im_pnl * 200,
-                        "realized_pnl": 0.0,
-                        "realized_currency": 0.0,
-                        "unrealized_pnl":0.0,
-                        "unrealized_currency":0.0,
-                        "net_exposure": random.randint(-30, 30)
-                    },
-                    "strategy_level": {
-                        "total_pnl": im_pnl,
-                        "total_currency": im_pnl * 200,
-                        "realized_pnl": 0.0,
-                        "realized_currency": 0.0,
-                        "unrealized_pnl":0.0,
-                        "unrealized_currency":0.0,
-                        "net_exposure": random.randint(-30, 30)
-                    }
+                    "account_pnl":  im_pnl,
+                    "account_currency": im_pnl * 200,
+                    "account_net_exposure": random.randint(-30, 30),
+                    "total_pnl": im_pnl,
+                    "total_currency": im_pnl * 200,
+                    "realized_pnl": 0.0,
+                    "realized_currency": 0.0,
+                    "unrealized_pnl":0.0,
+                    "unrealized_currency":0.0,
+                    "net_exposure": random.randint(-30, 30)
                 }
             }
         }
         payload["global_finace"] = {
-            "account_level": {
-                "total_pnl":round(payload["ic_market"]["market_finace"]["account_level"]["total_pnl"] + payload["im_market"]["market_finace"]["account_level"]["total_pnl"], 2),
-                "total_currency": round(payload["ic_market"]["market_finace"]["account_level"]["total_currency"] + payload["im_market"]["market_finace"]["account_level"]["total_currency"], 2),
-                "realized_pnl": 0.0,
-                "realized_currency": 0.0,
-                "unrealized_pnl":0.0,
-                "unrealized_currency":0.0,
-                "net_exposure": payload["ic_market"]["market_finace"]["account_level"]["net_exposure"] + payload["im_market"]["market_finace"]["account_level"]["net_exposure"]
-            },
-            "strategy_level": {
-                "total_pnl": round(payload["ic_market"]["market_finace"]["strategy_level"]["total_pnl"] + payload["im_market"]["market_finace"]["strategy_level"]["total_pnl"], 2),
-                "total_currency": round(payload["ic_market"]["market_finace"]["strategy_level"]["total_currency"] + payload["im_market"]["market_finace"]["strategy_level"]["total_currency"], 2),
-                "realized_pnl": 0.0,
-                "realized_currency": 0.0,
-                "unrealized_pnl":0.0,
-                "unrealized_currency":0.0,
-                "net_exposure": payload["ic_market"]["market_finace"]["strategy_level"]["net_exposure"] + payload["im_market"]["market_finace"]["strategy_level"]["net_exposure"]
-            }
+            "account_pnl":  round(payload["ic_market"]["market_finace"]["account_pnl"] + payload["im_market"]["market_finace"]["account_pnl"], 2),
+            "account_currency": round(payload["ic_market"]["market_finace"]["account_currency"] + payload["im_market"]["market_finace"]["account_currency"], 2),
+            "account_net_exposure": payload["ic_market"]["market_finace"]["account_net_exposure"] + payload["im_market"]["market_finace"]["account_net_exposure"],
+            "total_pnl": round(payload["ic_market"]["market_finace"]["account_pnl"] + payload["im_market"]["market_finace"]["account_pnl"], 2),
+            "total_currency": round(payload["ic_market"]["market_finace"]["account_currency"] + payload["im_market"]["market_finace"]["account_currency"], 2),
+            "realized_pnl": 0.0,
+            "realized_currency": 0.0,
+            "unrealized_pnl":0.0,
+            "unrealized_currency":0.0,
+            "net_exposure": payload["ic_market"]["market_finace"]["account_net_exposure"] + payload["im_market"]["market_finace"]["account_net_exposure"]
         }
 
         # ---- 发送 payload ----
@@ -351,24 +307,16 @@ def mock_real_day_quick_start():
         payload = {
             "timestamp": current_ts,
             "global_finace": {
-                "account_level": {
-                    "total_pnl": 0.0,
-                    "total_currency": 0.0,
-                    "realized_pnl": 0.0,
-                    "realized_currency": 0.0,
-                    "unrealized_pnl":0.0,
-                    "unrealized_currency":0.0,
-                    "net_exposure": 0
-                },
-                "strategy_level": {
-                    "total_pnl": 0.0,
-                    "total_currency": 0.0,
-                    "realized_pnl": 0.0,
-                    "realized_currency": 0.0,
-                    "unrealized_pnl":0.0,
-                    "unrealized_currency":0.0,
-                    "net_exposure": 0
-                }
+                "account_pnl":  0.0,
+                "account_currency": 0.0,
+                "account_net_exposure": 0,
+                "total_pnl": 0.0,
+                "total_currency": 0.0,
+                "realized_pnl": 0.0,
+                "realized_currency": 0.0,
+                "unrealized_pnl":0.0,
+                "unrealized_currency":0.0,
+                "net_exposure": 0
             }
         }
         for mkey, mdata in market_trace.items():
@@ -439,24 +387,16 @@ def mock_real_day_quick_start():
 
             # 构造 market_finace 结构
             market_finace = {
-                "account_level": {
-                    "total_pnl": round(total_pnl, 2),
-                    "total_currency": round(total_pnl * 200, 2),
-                    "realized_pnl": round(realized_pnl, 2),
-                    "realized_currency": round(realized_pnl * 200, 2),
-                    "unrealized_pnl": round(unrealized_pnl, 2),
-                    "unrealized_currency": round(unrealized_pnl * 200, 2),
-                    "net_exposure": net_exposure
-                },
-                "strategy_level": {
-                    "total_pnl": round(total_pnl, 2),
-                    "total_currency": round(total_pnl * 200, 2),
-                    "realized_pnl": round(realized_pnl, 2),
-                    "realized_currency": round(realized_pnl * 200, 2),
-                    "unrealized_pnl": round(unrealized_pnl, 2),
-                    "unrealized_currency": round(unrealized_pnl * 200, 2),
-                    "net_exposure": net_exposure
-                }
+                "account_pnl":  round(total_pnl, 2),
+                "account_currency": round(total_pnl * 200, 2),
+                "account_net_exposure": net_exposure,
+                "total_pnl": round(total_pnl, 2),
+                "total_currency": round(total_pnl * 200, 2),
+                "realized_pnl": round(realized_pnl, 2),
+                "realized_currency": round(realized_pnl * 200, 2),
+                "unrealized_pnl":round(unrealized_pnl, 2),
+                "unrealized_currency":round(unrealized_pnl * 200, 2),
+                "net_exposure": net_exposure
             }
 
             # total_exposure = sum(
@@ -493,15 +433,13 @@ def mock_real_day_quick_start():
                 "market_finace": market_finace
             }
 
-            for level in ["account_level", "strategy_level"]:
-                for field in payload["global_finace"][level]:
-                    payload["global_finace"][level][field] += market_finace[level][field]
+            for field in payload["global_finace"]:
+                payload["global_finace"][field] += market_finace[field]
 
-        for level in ["account_level", "strategy_level"]:
-            for field in ["total_pnl", "total_currency", "realized_pnl", "realized_currency", "unrealized_pnl", "unrealized_currency"]:
-                payload["global_finace"][level][field] = round(payload["global_finace"][level][field], 2)
+        for field in ["account_pnl","account_currency","account_net_exposure","total_pnl", "total_currency", "realized_pnl", "realized_currency", "unrealized_pnl", "unrealized_currency"]:
+            payload["global_finace"][field] = round(payload["global_finace"][field], 2)
 
-        # ---- 发送 payload ----
+        # ---- 发送 payload ----    
         try:
             resp = requests.post(API_URL, json=payload, timeout=1)
             status = "OK" if resp.status_code == 200 else f"Err:{resp.status_code}"
@@ -511,10 +449,160 @@ def mock_real_day_quick_start():
 
         time.sleep(REFRESH_INTERVAL)
 
+def mock_query_db_payload():
+    multiplier = 200
+
+    for conn_attempt in range(1, 4):
+        conn = None
+        try:
+            query_start_time = time.perf_counter()
+            conn = psycopg.connect(DB_URL, row_factory=dict_row, connect_timeout=10)
+            
+            for data_attempt in range(1, 4):
+                with conn.cursor() as cur:
+                    sql = """
+                        WITH hourly_data AS (
+                            SELECT 
+                                account_id,
+                                -- 1. 时间处理：转为上海时间并截断到分钟
+                                DATE_TRUNC('minute', created_at AT TIME ZONE 'Asia/Shanghai') AS minute_time,
+                                last_price,
+                                even_price,
+                                net_position,
+                                total_pnl,
+                                total_currency,
+                                created_at -- 保留原始时间，用于最终的 DISTINCT 排序
+                            FROM 
+                                account_data
+                            WHERE 
+                                -- 3. 日期粗筛：先锁定“今天”的数据 (保持你原有的逻辑)
+                                created_at AT TIME ZONE 'Asia/Shanghai' >= DATE_TRUNC('day', NOW() AT TIME ZONE 'Asia/Shanghai')
+                                AND created_at AT TIME ZONE 'Asia/Shanghai' < DATE_TRUNC('day', NOW() AT TIME ZONE 'Asia/Shanghai') + INTERVAL '1 day'
+                        )
+                        SELECT DISTINCT ON (account_id, minute_time)
+                            account_id,
+                            minute_time,
+                            last_price,
+                            even_price,
+                            net_position,
+                            total_pnl,
+                            total_currency,
+                            created_at,
+                            NOW() as now
+                        FROM 
+                            hourly_data
+                        WHERE 
+                            -- 4. 时间段精筛：只保留 9:30-11:30 和 13:00-15:00
+                            -- ::time 用于将 timestamp 转换为纯时间格式 (HH:mm:ss)
+                            (minute_time::time >= '09:30:00' AND minute_time::time < '11:30:00')
+                            OR
+                            (minute_time::time >= '13:00:00' AND minute_time::time < '15:00:00')
+                        ORDER BY 
+                            account_id, 
+                            minute_time, 
+                            created_at DESC; -- 取每分钟内的最后一条
+                    """
+                    cur.execute(sql)
+                    rows = cur.fetchall()
+                    
+                    if not rows:
+                        logger.warning(f"数据读取尝试 {data_attempt}/3: 未产生数据")
+                        time.sleep(1)
+                        continue
+                    
+
+                    trade_data = {
+                        "timestamp": "",
+                        "db_timestamp": "",
+                        "ic_market": {
+                            "symbol": "IC", "multiplier": multiplier, "price_queue": [], "h_lines": [],
+                            "market_finace": {"account_pnl": 0.0, "account_currency": 0.0, "account_net_exposure": 0}
+                        },
+                        "im_market": {
+                            "symbol": "IM", "multiplier": multiplier, "price_queue": [], "h_lines": [],
+                            "market_finace": {"account_pnl": 0.0, "account_currency": 0.0, "account_net_exposure": 0}
+                        },
+                        "global_finace": {"account_pnl": 0.0, "account_currency": 0.0, "account_net_exposure": 0}
+                    }
+
+                    timestamp_mm = None
+                    timestamp_now = None
+
+                    for row in rows:
+                        if row['net_position'] is None:
+                            logger.warning(f"检测到 net_position 为 None (尝试 第{data_attempt}次)，准备重读...")
+                            break
+                        
+                        account_id = row['account_id']
+                        local_time = row['created_at'] + timedelta(hours=8)
+                        trade_data["db_timestamp"] = local_time.strftime('%Y-%m-%dT%H:%M')
+                        timestamp_mm = local_time.strftime('%Y-%m-%dT%H:%M:%S')
+                        
+                        now_time = row['now'] + timedelta(hours=8)
+                        timestamp_now = now_time.strftime('%Y-%m-%dT%H:%M:%S')
+
+                        price = float(row['last_price']) if row['last_price'] else 0.0
+                        even = float(row['even_price']) if row['even_price'] else 0.0
+                        pnl = float(row['total_pnl']) if row['total_pnl'] else 0.0
+                        currency = float(row['total_currency']) if row['total_currency'] else 0.0
+                        net = int(row['net_position'])
+
+                        if "01" in account_id:
+                            target = trade_data["ic_market"]
+                        elif "02" in account_id:
+                            target = trade_data["im_market"]
+                        else: continue
+                        
+                        target["h_lines"] = [{"value": even, "label": "even", "color": "#ff0000"}]
+                        target["price_queue"].append(price)
+                        target["market_finace"] = {
+                            "account_pnl": pnl, "account_currency": currency, "account_net_exposure": net
+                        }
+
+                    ic_f = trade_data["ic_market"]["market_finace"]
+                    im_f = trade_data["im_market"]["market_finace"]
+                    trade_data["global_finace"] = {
+                        "account_pnl": ic_f["account_pnl"] + im_f["account_pnl"],
+                        "account_currency": ic_f["account_currency"] + im_f["account_currency"],
+                        "account_net_exposure": ic_f["account_net_exposure"] + im_f["account_net_exposure"]
+                    }
+
+                    logger.info(f"成功 | Timestamp: {trade_data['timestamp']} | Global PnL: {trade_data['global_finace']['account_pnl']}")
+                    
+                    now = datetime.now()
+                    trade_data["timestamp"] = now.strftime('%Y-%m-%dT%H:%M:%S')
+                    logger.info(f"Timestamp: {trade_data['timestamp']} timestamp_db: {trade_data['db_timestamp']}/{timestamp_mm}  Timestamp_now: {timestamp_now} 本地时间: {now.strftime('%Y-%m-%d %H:%M:%S')} \n| Global PnL: {trade_data['global_finace']['account_pnl']}")
+
+                    query_duration = time.perf_counter() - query_start_time
+                    logger.info(f"SQL 查询执行完毕，耗时: {query_duration:.3f} 秒，返回行数: {len(rows)}")
+                    try:
+                        resp = requests.post(API_URL, json=trade_data, timeout=1)
+                        status = "OK" if resp.status_code == 200 else f"Err:{resp.status_code}"
+                        print(f"[{timestamp_mm}] Update sent ({status})")
+                    except Exception as e:
+                        print(f"[{timestamp_mm}] HTTP Post Error: {e}")
+                    
+                    return True # 成功完成查询，退出 query_Db
+
+            logger.error("连续3次重读数据均发现 None 或无数据，跳过本轮")
+            return False
+
+        except (psycopg.OperationalError, Exception) as e:
+            logger.warning(f"网络连接异常 (尝试 {conn_attempt}/3): {e}")
+            if conn_attempt < 3: time.sleep(2)
+            else: logger.error("3次网络重连失败")
+        finally:
+            if conn: conn.close()
+    return False
+
 
 if __name__ == "__main__":
     # mock_display_price_queue(enable_decs=True)
     # mock_display_decision_cards(abnormal_prob=0.5, tp_prob=0.5)
-    mock_display_banner()
+    # mock_display_banner()
     # mock_display_auxilary_lines()  # TODO
     # mock_real_day_quick_start()
+
+    while True:
+        mock_query_db_payload()
+        time.sleep(GET_INTERVAL)

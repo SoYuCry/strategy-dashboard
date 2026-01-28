@@ -13,29 +13,18 @@
 
 ## 财务信息 (finance-info)
 
-### **account-level** - 账户面，包含AI策略和人工交易
-
 | 字段 | 类型 | 说明 |
 |------|------|------|
-| `total_pnl` | float | 总盈亏(点数) = 已实现 + 未实现 |
-| `total_currency` | float | 总盈亏(¥) = total_pnl × multiplier |
-| `realized_pnl` | float | 已实现盈亏(点数),仅已平仓 |
-| `realized_currency` | float | 已实现盈亏(¥) |
-| `unrealized_pnl` | float | 未实现盈亏(点数),仅未平仓 |
-| `unrealized_currency` | float | 未实现盈亏(¥) |
-| `net_exposure` | int | 净持仓(手) = 多头 - 空头 |
-
-### **strategy-level** - 策略面，仅含AI决策收益（当前版本过滤掉ESD）
-
-| 字段 | 类型 | 说明 |
-|------|------|------|
-| `total_pnl` | float | 总盈亏(点数) |
-| `total_currency` | float | 总盈亏(¥) |
-| `realized_pnl` | float | 已实现盈亏(点数) |
-| `realized_currency` | float | 已实现盈亏(¥) |
-| `unrealized_pnl` | float | 未实现盈亏(点数) |
-| `unrealized_currency` | float | 未实现盈亏(¥) |
-| `net_exposure` | int | 净持仓(手) |
+| `account_total_pnl` | float | 账户 总盈亏(点数) = 已实现 + 未实现 |
+| `account_total_currency` | float | 账户 总盈亏(¥) = total_pnl × multiplier |
+| `account_net_exposure` | int | 账户 净持仓(手) = 多头 - 空头 |
+| `total_pnl` | float | 策略 总盈亏(点数) |
+| `total_currency` | float | 策略 总盈亏(¥) |
+| `realized_pnl` | float | 策略 已实现盈亏(点数) |
+| `realized_currency` | float | 策略 已实现盈亏(¥) |
+| `unrealized_pnl` | float | 策略 未实现盈亏(点数) |
+| `unrealized_currency` | float | 策略 未实现盈亏(¥) |
+| `net_exposure` | int | 策略 净持仓(手) |
 
 ---
 
