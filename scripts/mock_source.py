@@ -7,8 +7,7 @@ from decimal import Decimal
 import time
 import random
 import requests
-from datetime import datetime, timedelta
-
+from datetime import datetime, timedelta, time as dt_time
 
 
 # 配置
@@ -452,6 +451,17 @@ def mock_real_day_quick_start():
 def mock_query_db_payload():
     multiplier = 200
 
+    def get_minute_index(dt):
+        """计算给定时间在交易时间序列中的索引位置"""
+        t = dt.time()
+        if dt_time(9, 30) <= t < dt_time(11, 30):
+            delta = datetime.combine(dt.date(), t) - datetime.combine(dt.date(), dt_time(9, 30))
+            return int(delta.total_seconds() // 60)
+        elif dt_time(13, 0) <= t < dt_time(15, 0):
+            delta = datetime.combine(dt.date(), t) - datetime.combine(dt.date(), dt_time(13, 0))
+            return 120 + int(delta.total_seconds() // 60)
+        return None
+    
     for conn_attempt in range(1, 4):
         conn = None
         try:
@@ -510,16 +520,17 @@ def mock_query_db_payload():
                         time.sleep(1)
                         continue
                     
-
+                    price_queue = [None]*240  # 初始化240分钟的价格队列
+                    
                     trade_data = {
                         "timestamp": "",
                         "db_timestamp": "",
                         "ic_market": {
-                            "symbol": "IC", "multiplier": multiplier, "price_queue": [], "h_lines": [],
+                            "symbol": "IC", "multiplier": multiplier, "price_queue": price_queue[:], "h_lines": [],
                             "market_finace": {"account_pnl": 0.0, "account_currency": 0.0, "account_net_exposure": 0}
                         },
                         "im_market": {
-                            "symbol": "IM", "multiplier": multiplier, "price_queue": [], "h_lines": [],
+                            "symbol": "IM", "multiplier": multiplier, "price_queue": price_queue[:], "h_lines": [],
                             "market_finace": {"account_pnl": 0.0, "account_currency": 0.0, "account_net_exposure": 0}
                         },
                         "global_finace": {"account_pnl": 0.0, "account_currency": 0.0, "account_net_exposure": 0}
@@ -532,7 +543,9 @@ def mock_query_db_payload():
                         if row['net_position'] is None:
                             logger.warning(f"检测到 net_position 为 None (尝试 第{data_attempt}次)，准备重读...")
                             break
-                        
+                        idx = get_minute_index(row['minute_time'])
+                        if idx is None or idx >= 240:
+                            continue
                         account_id = row['account_id']
                         local_time = row['created_at'] + timedelta(hours=8)
                         trade_data["db_timestamp"] = local_time.strftime('%Y-%m-%dT%H:%M')
@@ -547,14 +560,14 @@ def mock_query_db_payload():
                         currency = float(row['total_currency']) if row['total_currency'] else 0.0
                         net = int(row['net_position'])
 
-                        if "01" in account_id:
+                        if "RTYG01" in account_id:
                             target = trade_data["ic_market"]
-                        elif "02" in account_id:
+                        elif "RTYG02" in account_id:
                             target = trade_data["im_market"]
                         else: continue
                         
-                        target["h_lines"] = [{"value": even, "label": "even", "color": "#ff0000"}]
-                        target["price_queue"].append(price)
+                        target["price_queue"][idx] = price
+                        target["h_lines"] = [{"value": even, "label": "even", "color": "#ff0000"}]                        
                         target["market_finace"] = {
                             "account_pnl": pnl, "account_currency": currency, "account_net_exposure": net
                         }
@@ -571,7 +584,7 @@ def mock_query_db_payload():
                     
                     now = datetime.now()
                     trade_data["timestamp"] = timestamp_now
-                    logger.info(f"Timestamp: {trade_data['timestamp']} timestamp_db: {trade_data['db_timestamp']}/{timestamp_mm} 本地时间: {now.strftime('%Y-%m-%d %H:%M:%S')} \n| Global PnL: {trade_data['global_finace']['account_pnl']}")
+                    logger.info(f"Db_now: {trade_data['timestamp']} timestamp_db: {timestamp_mm} 本地时间: {now.strftime('%Y-%m-%d %H:%M:%S')} \n| Global PnL: {trade_data['global_finace']['account_pnl']}")
 
                     query_duration = time.perf_counter() - query_start_time
                     logger.info(f"SQL 查询执行完毕，耗时: {query_duration:.3f} 秒，返回行数: {len(rows)}")
