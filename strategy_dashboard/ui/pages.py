@@ -1,6 +1,6 @@
 from nicegui import ui
 from loguru import logger
-from ..backend.state import state, state_lock
+from ..backend.state import state
 from ..config.settings import settings
 from .components import (
     pnl_class,
@@ -210,111 +210,110 @@ def init_dashboard():
             if (s in strategy_ui) and ("abnormal_table" in strategy_ui[s]):
                 strategy_ui[s]["abnormal_table"].props(f"dark={str(is_dark).lower()}")
 
-        async with state_lock:
-            payload = state.trade_state or {}
-            if not payload:
-                return
+        payload = await state.get_trade_state()
+        if not payload:
+            return
 
-            # Update Header
-            header_handles["lbl_last_update"].text = str(payload.get("timestamp") or "-")
-            header_handles["lbl_db_update"].text = str(payload.get("db_timestamp") or "-")
+        # Update Header
+        header_handles["lbl_last_update"].text = str(payload.get("timestamp") or "-")
+        header_handles["lbl_db_update"].text = str(payload.get("db_timestamp") or "-")
 
 
-            #依据最新的
-            global_data = payload.get("global_finace")
-            account_total_pnl = float(global_data.get("account_pnl",0.0))
-            account_total_currency = float(global_data.get("account_currency",0.0))
-            account_net_exposure = float(global_data.get("account_net_exposure",0.0))
-            
-            strategy_total_pnl = float(global_data.get("total_pnl",0.0))
-            strategy_total_currency = float(global_data.get("total_currency",0.0))
-            strategy_realized_pnl = float(global_data.get("realized_pnl",0.0))
-            strategy_realized_currency = float(global_data.get("realized_currency",0.0))
-            strategy_unrealized_pnl = float(global_data.get("unrealized_pnl",0.0))
-            strategy_unrealized_currency = float(global_data.get("unrealized_currency",0.0))
-            strategy_net_exposure = float(global_data.get("net_exposure",0.0))
+        #依据最新的
+        global_data = payload.get("global_finace")
+        account_total_pnl = float(global_data.get("account_pnl",0.0))
+        account_total_currency = float(global_data.get("account_currency",0.0))
+        account_net_exposure = float(global_data.get("account_net_exposure",0.0))
+        
+        strategy_total_pnl = float(global_data.get("total_pnl",0.0))
+        strategy_total_currency = float(global_data.get("total_currency",0.0))
+        strategy_realized_pnl = float(global_data.get("realized_pnl",0.0))
+        strategy_realized_currency = float(global_data.get("realized_currency",0.0))
+        strategy_unrealized_pnl = float(global_data.get("unrealized_pnl",0.0))
+        strategy_unrealized_currency = float(global_data.get("unrealized_currency",0.0))
+        strategy_net_exposure = float(global_data.get("net_exposure",0.0))
 
-            header_handles["lbl_exposure_account"].text = f"{account_net_exposure} lots"
-            header_handles["lbl_total_pnl_account"].text = f"{account_total_pnl:+.2f}"
-            header_handles["lbl_total_pnl_account"].classes(
-                remove="text-green-400 text-red-400",
-                add=("text-red-400" if account_total_pnl >= 0 else "text-green-400"),
-            )
-            header_handles["lbl_total_currency_account"].text = f"{account_total_currency:+.2f}"
-            header_handles["lbl_total_currency_account"].classes(
-                remove="text-green-400 text-red-400",
-                add=("text-red-400" if account_total_currency >= 0 else "text-green-400"),
-            )
+        header_handles["lbl_exposure_account"].text = f"{account_net_exposure} lots"
+        header_handles["lbl_total_pnl_account"].text = f"{account_total_pnl:+.2f}"
+        header_handles["lbl_total_pnl_account"].classes(
+            remove="text-green-400 text-red-400",
+            add=("text-red-400" if account_total_pnl >= 0 else "text-green-400"),
+        )
+        header_handles["lbl_total_currency_account"].text = f"{account_total_currency:+.2f}"
+        header_handles["lbl_total_currency_account"].classes(
+            remove="text-green-400 text-red-400",
+            add=("text-red-400" if account_total_currency >= 0 else "text-green-400"),
+        )
 
-            header_handles["lbl_exposure_strategy"].text = f"{strategy_net_exposure} lots"
-            header_handles["lbl_total_pnl_strategy"].text = f"{strategy_total_pnl:+.2f}({strategy_realized_pnl:+.2f},{strategy_unrealized_pnl:+.2f})"
-            header_handles["lbl_total_pnl_strategy"].classes(
-                remove="text-green-400 text-red-400",
-                add=("text-red-400" if strategy_total_pnl >= 0 else "text-green-400"),
-            )
-            header_handles["lbl_total_currency_strategy"].text = f"{strategy_total_currency:+.2f}({strategy_realized_currency:+.2f},{strategy_unrealized_currency:+.2f})"
-            header_handles["lbl_total_currency_strategy"].classes(
-                remove="text-green-400 text-red-400",
-                add=("text-red-400" if strategy_total_currency >= 0 else "text-green-400"),
-            )
+        header_handles["lbl_exposure_strategy"].text = f"{strategy_net_exposure} lots"
+        header_handles["lbl_total_pnl_strategy"].text = f"{strategy_total_pnl:+.2f}({strategy_realized_pnl:+.2f},{strategy_unrealized_pnl:+.2f})"
+        header_handles["lbl_total_pnl_strategy"].classes(
+            remove="text-green-400 text-red-400",
+            add=("text-red-400" if strategy_total_pnl >= 0 else "text-green-400"),
+        )
+        header_handles["lbl_total_currency_strategy"].text = f"{strategy_total_currency:+.2f}({strategy_realized_currency:+.2f},{strategy_unrealized_currency:+.2f})"
+        header_handles["lbl_total_currency_strategy"].classes(
+            remove="text-green-400 text-red-400",
+            add=("text-red-400" if strategy_total_currency >= 0 else "text-green-400"),
+        )
 
-            # Update Strategies TODO: 不要自己定义，来什么更新什么
-            for sname in ["IC", "IM"]:
-                try:  # try-catch 避免单个策略异常时阻塞
-                    market_data = payload.get(f"{sname.lower()}_market")
-                    price_queue = market_data.get("price_queue")
+        # Update Strategies TODO: 不要自己定义，来什么更新什么
+        for sname in ["IC", "IM"]:
+            try:  # try-catch 避免单个策略异常时阻塞
+                market_data = payload.get(f"{sname.lower()}_market")
+                price_queue = market_data.get("price_queue")
 
-                    market_finace_data = market_data.get("market_finace")
+                market_finace_data = market_data.get("market_finace")
 
-                    ui_ref = strategy_ui[sname]
+                ui_ref = strategy_ui[sname]
 
-                    market_account_total_pul = float(market_finace_data.get("account_pnl", 0.0))
-                    market_account_total_cur = float(market_finace_data.get("account_currency", 0.0))
-                    market_account_net_exp = float(market_finace_data.get("account_net_exposure", 0.0))
+                market_account_total_pul = float(market_finace_data.get("account_pnl", 0.0))
+                market_account_total_cur = float(market_finace_data.get("account_currency", 0.0))
+                market_account_net_exp = float(market_finace_data.get("account_net_exposure", 0.0))
 
-                    market_strategy_total_pul = float(market_finace_data.get("total_pnl", 0.0))
-                    market_strategy_total_cur = float(market_finace_data.get("total_currency", 0.0))
-                    market_strategy_realized_pnl = float(market_finace_data.get("realized_pnl", 0.0))
-                    market_strategy_realized_cur = float(market_finace_data.get("realized_currency", 0.0))
-                    market_strategy_unrealized_pnl = float(market_finace_data.get("unrealized_pnl", 0.0))
-                    market_strategy_unrealized_currency = float(market_finace_data.get("unrealized_currency", 0.0))
-                    market_strategy_net_exp = float(market_finace_data.get("net_exposure", 0.0))
+                market_strategy_total_pul = float(market_finace_data.get("total_pnl", 0.0))
+                market_strategy_total_cur = float(market_finace_data.get("total_currency", 0.0))
+                market_strategy_realized_pnl = float(market_finace_data.get("realized_pnl", 0.0))
+                market_strategy_realized_cur = float(market_finace_data.get("realized_currency", 0.0))
+                market_strategy_unrealized_pnl = float(market_finace_data.get("unrealized_pnl", 0.0))
+                market_strategy_unrealized_currency = float(market_finace_data.get("unrealized_currency", 0.0))
+                market_strategy_net_exp = float(market_finace_data.get("net_exposure", 0.0))
 
-                    ui_ref["lbl_total_pnl_account"].text = f"{market_account_total_pul:+.2f}"
-                    ui_ref["lbl_total_pnl_account"].classes(remove="pnl-pos pnl-neg pnl-zero", add=pnl_class(market_account_total_pul))
-                    ui_ref["lbl_total_currency_account"].text = f"{market_account_total_cur:+.2f}"
-                    ui_ref["lbl_total_currency_account"].classes(remove="pnl-pos pnl-neg pnl-zero", add=pnl_class(market_account_total_cur))
-                    ui_ref["lbl_exposure_account"].text = f"{market_account_net_exp:g} lots"
+                ui_ref["lbl_total_pnl_account"].text = f"{market_account_total_pul:+.2f}"
+                ui_ref["lbl_total_pnl_account"].classes(remove="pnl-pos pnl-neg pnl-zero", add=pnl_class(market_account_total_pul))
+                ui_ref["lbl_total_currency_account"].text = f"{market_account_total_cur:+.2f}"
+                ui_ref["lbl_total_currency_account"].classes(remove="pnl-pos pnl-neg pnl-zero", add=pnl_class(market_account_total_cur))
+                ui_ref["lbl_exposure_account"].text = f"{market_account_net_exp:g} lots"
 
-                    ui_ref["lbl_total_pnl_strategy"].text = f"{market_strategy_total_pul:+.2f}({market_strategy_realized_pnl:+.2f},{market_strategy_unrealized_pnl:+.2f})"
-                    ui_ref["lbl_total_pnl_strategy"].classes(remove="pnl-pos pnl-neg pnl-zero", add=pnl_class(market_strategy_total_pul))
-                    ui_ref["lbl_total_currency_strategy"].text = f"{market_strategy_total_cur:+.2f}({market_strategy_realized_cur:+.2f},{market_strategy_unrealized_currency:+.2f})"
-                    ui_ref["lbl_total_currency_strategy"].classes(remove="pnl-pos pnl-neg pnl-zero", add=pnl_class(market_strategy_total_cur))
-                    ui_ref["lbl_exposure_strategy"].text = f"{market_strategy_net_exp:g} lots"
+                ui_ref["lbl_total_pnl_strategy"].text = f"{market_strategy_total_pul:+.2f}({market_strategy_realized_pnl:+.2f},{market_strategy_unrealized_pnl:+.2f})"
+                ui_ref["lbl_total_pnl_strategy"].classes(remove="pnl-pos pnl-neg pnl-zero", add=pnl_class(market_strategy_total_pul))
+                ui_ref["lbl_total_currency_strategy"].text = f"{market_strategy_total_cur:+.2f}({market_strategy_realized_cur:+.2f},{market_strategy_unrealized_currency:+.2f})"
+                ui_ref["lbl_total_currency_strategy"].classes(remove="pnl-pos pnl-neg pnl-zero", add=pnl_class(market_strategy_total_cur))
+                ui_ref["lbl_exposure_strategy"].text = f"{market_strategy_net_exp:g} lots"
 
-                    # Update Charts
-                    chart = ic_chart if sname == "IC" else im_chart
-                    
-                    # 为确保辅助线在全天时间轴上可见，将价格数据补齐到时间轴长度
-                    full_len = len(state.trading_timeaxis)
-                    display_prices = [] if not price_queue else list(price_queue)
-                    if len(display_prices) < full_len:
-                        display_prices.extend([None] * (full_len - len(display_prices)))
-                    
-                    chart.options["series"][0]["data"] = display_prices 
-                    chart.options["series"][0]["markPoint"]["data"] = (
-                        refresh_price_chart(sname, market_data, price_queue)                        
-                    )
-                    chart.options["series"][0]["markLine"]["data"] = (
-                        refresh_mark_lines(market_data)                        
-                    )
-                    chart.update()
-                    # Update Decisions
-                    refresh_strategy_decisions(sname, market_data, strategy_ui)
-                    
-                except Exception as e:
-                    print(f"Error updating strategy {sname}: {e}")
-                    logger.debug(f"Error updating strategy {sname}: {e}")
+                # Update Charts
+                chart = ic_chart if sname == "IC" else im_chart
+                
+                # 为确保辅助线在全天时间轴上可见，将价格数据补齐到时间轴长度
+                full_len = len(state.trading_timeaxis)
+                display_prices = [] if not price_queue else list(price_queue)
+                if len(display_prices) < full_len:
+                    display_prices.extend([None] * (full_len - len(display_prices)))
+                
+                chart.options["series"][0]["data"] = display_prices 
+                chart.options["series"][0]["markPoint"]["data"] = (
+                    refresh_price_chart(sname, market_data, price_queue)                        
+                )
+                chart.options["series"][0]["markLine"]["data"] = (
+                    refresh_mark_lines(market_data)                        
+                )
+                chart.update()
+                # Update Decisions
+                refresh_strategy_decisions(sname, market_data, strategy_ui)
+                
+            except Exception as e:
+                print(f"Error updating strategy {sname}: {e}")
+                logger.debug(f"Error updating strategy {sname}: {e}")
 
     # Trigger refresh based on configuration
     timer = ui.timer(settings.refresh_interval, refresh_ui_only)

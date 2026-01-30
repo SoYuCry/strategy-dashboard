@@ -5,6 +5,7 @@
 | 字段 | 类型 | 说明 |
 |------|------|------|
 | `timestamp` | string | Payload 生成时间 (ISO 8601 格式) |
+| `db_timestamp` | string | 从db获取的最新时间 (ISO 8601 格式) |
 | `ic_market` | market-object | IC 合约市场 |
 | `im_market` | market-object | IM 合约市场 |
 | `global_finace` | finance-info | 全局财务信息 |
@@ -110,4 +111,91 @@ net_exposure = Σ(多头手数) - Σ(空头手数)
   "unrealized_pnl": 0.0,
   "status": "CLOSED"
 }
+```
+
+### Example
+```json
+{
+  "timestamp": "2026-01-08T12:00:00", // Payload 生成时间 (ISO 8601)
+  "db_timestamp": "2026-01-08T11:59:50", // 从数据库获取的最新时间
+  "ic_market": {
+      "symbol": "IC", 
+      "multiplier": 200, // 合约乘数
+      "price_queue": [ // 最近分钟级 price/last_close 队列
+          6000.0,
+          6010.0
+      ],
+      "decisions": [ // 决策数组
+          {
+              "dec_id": 3001, // 决策唯一 ID
+              "direction": "LONG", // 方向: "LONG"(多) / "SHORT"(空)
+              "planned_vol": 10, // 计划手数
+              "traded_vol": 10, // 已成交手数
+              "open_time": "2026-01-08T11:00:00", // 开仓时间
+              "tp_time": "2026-01-08T13:00:00", // 平仓时间 (null 表示未平)
+              "open_price": 5990.0, // 开仓价
+              "pnl": 200.0, // 总计盈亏（点数），已实现+未实现
+              "unrealized_pnl": 0.0, // 未实现盈亏（点数），未平仓时有值
+              "status": "NORMAL" // 状态: "NORMAL" / "ABNORMAL"
+          },
+          {
+              "dec_id": 3002,
+              "direction": "SHORT",
+              "planned_vol": 5,
+              "traded_vol": 5,
+              "open_time": "2026-01-08T11:10:00",
+              "tp_time": null, // 未平仓
+              "open_price": 5990.0,
+              "pnl": 200.0,
+              "unrealized_pnl": 0.0,
+              "status": "NORMAL"
+          }
+      ],
+      "abnormal_decs": [], // 异常决策 id 列表
+      "market_finace": { // 该合约下的财务汇总（字段含义见上方 finance-info）
+          "account_pnl":  0.0, // 账户点数盈亏
+          "account_currency": 0.0, // 账户人民币盈亏
+          "account_net_exposure": 0, // 账户净持仓(手)
+          "total_pnl": 0.0, // 策略总点数盈亏
+          "total_currency": 0.0, // 策略总人民币盈亏
+          "realized_pnl": 0.0, // 已实现点数盈亏
+          "realized_currency": 0.0, // 已实现人民币盈亏
+          "unrealized_pnl": 0.0, // 未实现点数盈亏
+          "unrealized_currency": 0.0, // 未实现人民币盈亏
+          "net_exposure": 0 // 策略净持仓(手)
+      }
+  },
+  "im_market": {
+      "symbol": "IM",
+      "multiplier": 200,
+      "price_queue": [],
+      "decisions": [],
+      "abnormal_decs": [],
+      "market_finace": {
+          "account_pnl":  0.0,
+          "account_currency": 0.0,
+          "account_net_exposure": 0,
+          "total_pnl": 0.0,
+          "total_currency": 0.0,
+          "realized_pnl": 0.0,
+          "realized_currency": 0.0,
+          "unrealized_pnl": 0.0,
+          "unrealized_currency": 0.0,
+          "net_exposure": 0
+      }
+  },
+  "global_finace": { // 全局财务汇总（跨合约）
+      "account_pnl":  0.0, // 全账户点数盈亏
+      "account_currency": 0.0, // 全账户人民币盈亏
+      "account_net_exposure": 0, // 全账户净持仓(手)
+      "total_pnl": 0.0,
+      "total_currency": 0.0,
+      "realized_pnl": 0.0,
+      "realized_currency": 0.0,
+      "unrealized_pnl": 0.0,
+      "unrealized_currency": 0.0,
+      "net_exposure": 0
+  }
+}
+ ```
 ```

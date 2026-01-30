@@ -13,3 +13,4 @@ dist/
 # Test results
 tests/screenshots/
 *.log
+*.png

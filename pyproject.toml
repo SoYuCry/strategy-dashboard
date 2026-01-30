@@ -5,6 +5,7 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "apscheduler>=3.11.2",
     "loguru>=0.7.3",
     "nicegui>=0.10.0",
     "pydantic-settings>=2.12.0",

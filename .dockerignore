@@ -1,0 +1,20 @@
+# 忽略 Python 虚拟环境
+.venv/
+venv/
+__pycache__/
+
+# 忽略本地日志文件
+logs/
+*.log
+
+# 忽略 UV 缓存和工具目录
+.uv/
+
+# 忽略 IDE 配置
+.vscode/
+.idea/
+.git/
+
+# 忽略项目文档和测试结果（可选）
+tests/
+README.md

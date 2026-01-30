@@ -18,77 +18,26 @@ uv run pytest
 ## 界面设计
 
 State结构体:
-```python
-# --- 1. 基础枚举定义 ---
-class Direction(str, Enum):
-    LONG = "LONG"   # 买多
-    SHORT = "SHORT" # 卖空/买空
+```
+    参考./Payload字段说明.md
+```
 
-class DecisionStatus(str, Enum):
-    NORMAL = "NORMAL"       # 正常状态
-    ABNORMAL = "ABNORMAL"   # 异常状态
+界面构建：
+``` ./ui/pages.py | 构建dashborad整体样式
+        - build_header() | 构建dashboard头部显示
+        - build_charts_section() | 构建dashboard的IC/IM市场基础图表显示
+        - build_strategy_cards_section() | 构建dashboard的IC/IM策略卡片基础信息显示
+        - init_dashboard() | 初始化dashboard
 
-class TradeDecision(BaseModel):
-    """单个订单详情"""
-    dec_id: int
-    direction: Direction
-    planned_vol: int              # 计划手数
-    traded_vol: int               # 成交手数
-    open_price: float
-    open_time: datetime
-    tp_time: Optional[datetime] = None # tp时间可能为空
-    pnl: float = 0.0         # 总盈亏
-    unrealized_pnl: float = 0.0  # 浮动中的盈亏
-    status: DecisionStatus = DecisionStatus.NORMAL
-# --- 3. 单个市场层级 (如 IC 或 IM) ---
+    ./ui/components.py | 构建dashboard的ui组件
+        - DEFAULT_MARK_LINES | 默认的标记线 随dashborad初始化时构建
+        - make_chart_options() | 生成 ECharts 的完整 Option 配置
+        - refresh_mark_lines() | 从 Payload 中提取并构建横向/纵向辅助线 (MarkLines)
+        - refresh_price_chart() | 在图表上构建标记点 (MarkPoints)
+        - refresh_strategy_decisions() | 全量更新 UI 中的策略运行状态展示
 
-class FinaceInfo(BaseModel):
-    """财务信息"""
-    account_total_pnl: float = 0.0
-    account_total_currency: float = 0.0
-    account_net_exposure: int = 0
-    total_pnl: float = 0.0
-    total_currency: float = 0.0
-    realized_pnl: float = 0.0
-    realized_currency: float = 0.0
-    unrealized_pnl: float = 0.0
-    unrealized_currency: float = 0.0,
-    net_exposure: int = 0
-
-class MarketDetail(BaseModel):
-    """
-    单个市场的详情（可复用于 IC 和 IM）
-    """
-    symbol: str  # 例如 "IC" 或 "IM"
-
-    multiplier: int  # 合约乘数
-
-    # 分钟级价格队列 (每日交易时间对应最大长度为240)
-    price_queue: List[float] = Field(default_factory=list)
-    
-    # 该市场下的策略操作列表
-    decisions: List[TradeDecision] = Field(default_factory=list)
-
-    # 该市场下所有异常decision的ID列表
-    abnormal_decs: List[int] = Field(default_factory=list)
-
-    market_finace: FinaceInfo = Field(default_factory=FinaceInfo)
-
-
-# --- 4. 全局状态层级 (TradeState) ---
-
-class TradeState(BaseModel):
-    """
-    全局交易状态，包含 IC 和 IM 两个市场
-    """
-    timestamp: datetime = Field(default_factory=datetime.now)
-    
-    # 核心：复用 MarketDetail 定义 IC 和 IM
-    ic_market: MarketDetail = Field(default_factory=lambda: MarketDetail(symbol="IC", multiplier=200))
-    im_market: MarketDetail = Field(default_factory=lambda: MarketDetail(symbol="IM", multiplier=200))
-
-    global_finace: FinaceInfo = Field(default_factory=FinaceInfo)
-
+    ./ui/styles.py | 样式
+        - get_styles() | 返回全局 CSS 样式字符串
 ```
 
 展示设计：
