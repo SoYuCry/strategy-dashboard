@@ -408,6 +408,10 @@ def refresh_strategy_decisions(
             is_abnormal = status == "ABNORMAL"
             tp_time = d.get("tp_time")
             is_tp = tp_time is not None
+            tp_vol = int(d.get("tp_vol", 0))
+            is_vol = False
+            if tp_vol is not None:
+                is_vol = tp_vol == traded_vol
 
             side_cls = "dec-long" if direction == "LONG" else "dec-short"
             abn_cls = " dec-abnormal" if is_abnormal else ""
@@ -444,6 +448,12 @@ def refresh_strategy_decisions(
                     ui.label(f"#{dec_id}")
                     if is_tp:
                         ui.label("✓").classes("tp-check")
+                    else:
+                        if is_vol:
+                            ui.label("✓").classes("tp-check")
+                        else:
+                            ui.label("!").classes("tp-check")
+                    
                 ui.label(open_hhmm).classes("db-open db-mono")
                 ui.label(f"{traded_vol}/{planned_vol} lots").classes("db-vol db-mono")
                 ui.label(f"{pnl:+.2f}").classes(f"db-pnl db-mono {pnl_class(pnl)}")

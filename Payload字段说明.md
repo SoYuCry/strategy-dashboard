@@ -56,6 +56,7 @@
 | `traded_vol` | int | 实际成交手数 |
 | `open_time` | string | 开仓时间 |
 | `tp_time` | string \| null | 平仓时间,null 表示未平仓 |
+| `tp_vol` | string \| null | 平仓手数,null 表示未平仓 |
 | `open_price` | float | 开仓价格，可能和price_queue中的分钟级价格有偏差 |
 | `pnl` | number | 总计盈亏(点数) |
 | `unrealized_pnl` | number | 未实现盈亏(点数),未平仓时有值 |
@@ -92,11 +93,15 @@ net_exposure = Σ(多头手数) - Σ(空头手数)
 {
   "dec_id": 3002,
   "direction": "SHORT",
+  "planned_vol": 5,
   "traded_vol": 5,
+  "open_time": "2026-01-08T11:10:00",
   "tp_time": null,
-  "realized_pnl": 0.0,
-  "unrealized_pnl": 50.0,
-  "status": "OPEN"
+  "tp_vol": null,
+  "open_price": 5990.0,
+  "pnl": 200.0,
+  "unrealized_pnl": 0.0,
+  "status": "NORMAL"
 }
 ```
 
@@ -105,11 +110,15 @@ net_exposure = Σ(多头手数) - Σ(空头手数)
 {
   "dec_id": 3001,
   "direction": "LONG",
+  "planned_vol": 10, 
   "traded_vol": 10,
+  "open_time": "2026-01-08T11:00:00",
   "tp_time": "2026-01-08T13:00:00",
-  "realized_pnl": 100.0,
-  "unrealized_pnl": 0.0,
-  "status": "CLOSED"
+  "tp_vol": 6000,
+  "open_price": 5990.0, 
+  "pnl": 200.0, 
+  "unrealized_pnl": 0.0, 
+  "status": "NORMAL" 
 }
 ```
 
@@ -133,6 +142,7 @@ net_exposure = Σ(多头手数) - Σ(空头手数)
               "traded_vol": 10, // 已成交手数
               "open_time": "2026-01-08T11:00:00", // 开仓时间
               "tp_time": "2026-01-08T13:00:00", // 平仓时间 (null 表示未平)
+              "tp_vol": 6000,
               "open_price": 5990.0, // 开仓价
               "pnl": 200.0, // 总计盈亏（点数），已实现+未实现
               "unrealized_pnl": 0.0, // 未实现盈亏（点数），未平仓时有值
@@ -145,6 +155,7 @@ net_exposure = Σ(多头手数) - Σ(空头手数)
               "traded_vol": 5,
               "open_time": "2026-01-08T11:10:00",
               "tp_time": null, // 未平仓
+              "tp_vol": null,
               "open_price": 5990.0,
               "pnl": 200.0,
               "unrealized_pnl": 0.0,
