@@ -49,7 +49,7 @@ def mock_display_price_queue(enable_decs: bool = False):
         current_ts = f"2026-01-08T{hhmm}:00"
         payload = {
             "timestamp": current_ts,
-            "global_finace": {
+            "global_finance": {
                 "account_pnl":  0.0,
                 "account_currency": 0.0,
                 "account_net_exposure": 0,
@@ -92,7 +92,7 @@ def mock_display_price_queue(enable_decs: bool = False):
                 "abnormal_decs": [],
                 "h_lines": [],
                 "v_lines": [],
-                "market_finace": {
+                "market_finance": {
                     "account_pnl":  0.0,
                     "account_currency": 0.0,
                     "account_net_exposure": 0,
@@ -129,7 +129,7 @@ def mock_display_decision_cards(abnormal_prob: float = 0.5, tp_prob: float = 0.5
         current_ts = f"2026-01-08T{hhmm}:00"
         payload = {
             "timestamp": current_ts,
-            "global_finace": {
+            "global_finance": {
                 "account_pnl":  0.0,
                 "account_currency": 0.0,
                 "account_net_exposure": 0,
@@ -172,7 +172,7 @@ def mock_display_decision_cards(abnormal_prob: float = 0.5, tp_prob: float = 0.5
                 "abnormal_decs": mdata["abnormal"],
                 "h_lines": [],
                 "v_lines": [],
-                "market_finace": {
+                "market_finance": {
                     "account_pnl":  0.0,
                     "account_currency": 0.0,
                     "account_net_exposure": 0,
@@ -210,7 +210,7 @@ def mock_display_banner():
             "ic_market": {
                 "symbol": "IC",
                 "multiplier": 200,
-                "market_finace": {
+                "market_finance": {
                     "account_pnl":  ic_pnl,
                     "account_currency": ic_pnl * 200,
                     "account_net_exposure": random.randint(-30, 30),
@@ -227,7 +227,7 @@ def mock_display_banner():
             "im_market": {
                 "symbol": "IM",
                 "multiplier": 200,
-                "market_finace": {
+                "market_finance": {
                     "account_pnl":  im_pnl,
                     "account_currency": im_pnl * 200,
                     "account_net_exposure": random.randint(-30, 30),
@@ -241,17 +241,17 @@ def mock_display_banner():
                 }
             }
         }
-        payload["global_finace"] = {
-            "account_pnl":  round(payload["ic_market"]["market_finace"]["account_pnl"] + payload["im_market"]["market_finace"]["account_pnl"], 2),
-            "account_currency": round(payload["ic_market"]["market_finace"]["account_currency"] + payload["im_market"]["market_finace"]["account_currency"], 2),
-            "account_net_exposure": payload["ic_market"]["market_finace"]["account_net_exposure"] + payload["im_market"]["market_finace"]["account_net_exposure"],
-            "total_pnl": round(payload["ic_market"]["market_finace"]["account_pnl"] + payload["im_market"]["market_finace"]["account_pnl"], 2),
-            "total_currency": round(payload["ic_market"]["market_finace"]["account_currency"] + payload["im_market"]["market_finace"]["account_currency"], 2),
+        payload["global_finance"] = {
+            "account_pnl":  round(payload["ic_market"]["market_finance"]["account_pnl"] + payload["im_market"]["market_finance"]["account_pnl"], 2),
+            "account_currency": round(payload["ic_market"]["market_finance"]["account_currency"] + payload["im_market"]["market_finance"]["account_currency"], 2),
+            "account_net_exposure": payload["ic_market"]["market_finance"]["account_net_exposure"] + payload["im_market"]["market_finance"]["account_net_exposure"],
+            "total_pnl": round(payload["ic_market"]["market_finance"]["account_pnl"] + payload["im_market"]["market_finance"]["account_pnl"], 2),
+            "total_currency": round(payload["ic_market"]["market_finance"]["account_currency"] + payload["im_market"]["market_finance"]["account_currency"], 2),
             "realized_pnl": 0.0,
             "realized_currency": 0.0,
             "unrealized_pnl":0.0,
             "unrealized_currency":0.0,
-            "net_exposure": payload["ic_market"]["market_finace"]["account_net_exposure"] + payload["im_market"]["market_finace"]["account_net_exposure"]
+            "net_exposure": payload["ic_market"]["market_finance"]["account_net_exposure"] + payload["im_market"]["market_finance"]["account_net_exposure"]
         }
 
         # ---- 发送 payload ----
@@ -305,7 +305,7 @@ def mock_real_day_quick_start():
         current_ts = f"2026-01-08T{hhmm}:00"
         payload = {
             "timestamp": current_ts,
-            "global_finace": {
+            "global_finance": {
                 "account_pnl":  0.0,
                 "account_currency": 0.0,
                 "account_net_exposure": 0,
@@ -384,8 +384,8 @@ def mock_real_day_quick_start():
                 for d in mdata["decisions"] if d["tp_time"] is None
             )
 
-            # 构造 market_finace 结构
-            market_finace = {
+            # 构造 market_finance 结构
+            market_finance = {
                 "account_pnl":  round(total_pnl, 2),
                 "account_currency": round(total_pnl * 200, 2),
                 "account_net_exposure": net_exposure,
@@ -429,14 +429,14 @@ def mock_real_day_quick_start():
                 "v_lines": [
                     {"value": "10:30", "label": "Vol Spike", "color": "#fa0"}
                 ],
-                "market_finace": market_finace
+                "market_finance": market_finance
             }
 
-            for field in payload["global_finace"]:
-                payload["global_finace"][field] += market_finace[field]
+            for field in payload["global_finance"]:
+                payload["global_finance"][field] += market_finance[field]
 
         for field in ["account_pnl","account_currency","account_net_exposure","total_pnl", "total_currency", "realized_pnl", "realized_currency", "unrealized_pnl", "unrealized_currency"]:
-            payload["global_finace"][field] = round(payload["global_finace"][field], 2)
+            payload["global_finance"][field] = round(payload["global_finance"][field], 2)
 
         # ---- 发送 payload ----    
         try:
@@ -527,13 +527,13 @@ def mock_query_db_payload():
                         "db_timestamp": "",
                         "ic_market": {
                             "symbol": "IC", "multiplier": multiplier, "price_queue": price_queue[:], "h_lines": [],
-                            "market_finace": {"account_pnl": 0.0, "account_currency": 0.0, "account_net_exposure": 0}
+                            "market_finance": {"account_pnl": 0.0, "account_currency": 0.0, "account_net_exposure": 0}
                         },
                         "im_market": {
                             "symbol": "IM", "multiplier": multiplier, "price_queue": price_queue[:], "h_lines": [],
-                            "market_finace": {"account_pnl": 0.0, "account_currency": 0.0, "account_net_exposure": 0}
+                            "market_finance": {"account_pnl": 0.0, "account_currency": 0.0, "account_net_exposure": 0}
                         },
-                        "global_finace": {"account_pnl": 0.0, "account_currency": 0.0, "account_net_exposure": 0}
+                        "global_finance": {"account_pnl": 0.0, "account_currency": 0.0, "account_net_exposure": 0}
                     }
 
                     timestamp_mm = None
@@ -568,23 +568,23 @@ def mock_query_db_payload():
                         
                         target["price_queue"][idx] = price
                         target["h_lines"] = [{"value": even, "label": "even", "color": "#ff0000"}]                        
-                        target["market_finace"] = {
+                        target["market_finance"] = {
                             "account_pnl": pnl, "account_currency": currency, "account_net_exposure": net
                         }
 
-                    ic_f = trade_data["ic_market"]["market_finace"]
-                    im_f = trade_data["im_market"]["market_finace"]
-                    trade_data["global_finace"] = {
+                    ic_f = trade_data["ic_market"]["market_finance"]
+                    im_f = trade_data["im_market"]["market_finance"]
+                    trade_data["global_finance"] = {
                         "account_pnl": ic_f["account_pnl"] + im_f["account_pnl"],
                         "account_currency": ic_f["account_currency"] + im_f["account_currency"],
                         "account_net_exposure": ic_f["account_net_exposure"] + im_f["account_net_exposure"]
                     }
 
-                    logger.info(f"成功 | Timestamp: {trade_data['timestamp']} | Global PnL: {trade_data['global_finace']['account_pnl']}")
+                    logger.info(f"成功 | Timestamp: {trade_data['timestamp']} | Global PnL: {trade_data['global_finance']['account_pnl']}")
                     
                     now = datetime.now()
                     trade_data["timestamp"] = timestamp_now
-                    logger.info(f"Db_now: {trade_data['timestamp']} timestamp_db: {timestamp_mm} 本地时间: {now.strftime('%Y-%m-%d %H:%M:%S')} \n| Global PnL: {trade_data['global_finace']['account_pnl']}")
+                    logger.info(f"Db_now: {trade_data['timestamp']} timestamp_db: {timestamp_mm} 本地时间: {now.strftime('%Y-%m-%d %H:%M:%S')} \n| Global PnL: {trade_data['global_finance']['account_pnl']}")
 
                     query_duration = time.perf_counter() - query_start_time
                     logger.info(f"SQL 查询执行完毕，耗时: {query_duration:.3f} 秒，返回行数: {len(rows)}")

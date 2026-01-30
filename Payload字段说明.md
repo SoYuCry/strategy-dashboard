@@ -8,7 +8,7 @@
 | `db_timestamp` | string | 从db获取的最新时间 (ISO 8601 格式) |
 | `ic_market` | market-object | IC 合约市场 |
 | `im_market` | market-object | IM 合约市场 |
-| `global_finace` | finance-info | 全局财务信息 |
+| `global_finance` | finance-info | 全局财务信息 |
 
 ---
 
@@ -16,8 +16,8 @@
 
 | 字段 | 类型 | 说明 |
 |------|------|------|
-| `account_total_pnl` | float | 账户 总盈亏(点数) = 已实现 + 未实现 |
-| `account_total_currency` | float | 账户 总盈亏(¥) = total_pnl × multiplier |
+| `account_pnl` | float | 账户 总盈亏(点数) = 已实现 + 未实现 |
+| `account_currency` | float | 账户 总盈亏(¥) = total_pnl × multiplier |
 | `account_net_exposure` | int | 账户 净持仓(手) = 多头 - 空头 |
 | `total_pnl` | float | 策略 总盈亏(点数) |
 | `total_currency` | float | 策略 总盈亏(¥) |
@@ -38,7 +38,7 @@
 | `price_queue` | float[] | 价格队列 |
 | `decisions` | dec-object[] | 决策对象数组 |
 | `abnormal_decs` | int[] | 异常决策id数组 |
-| `market_finace` | finance-info | 该合约市场的财务信息 |
+| `market_finance` | finance-info | 该合约市场的财务信息 |
 
 ### 价格队列 (price queue)
 
@@ -152,7 +152,7 @@ net_exposure = Σ(多头手数) - Σ(空头手数)
           }
       ],
       "abnormal_decs": [], // 异常决策 id 列表
-      "market_finace": { // 该合约下的财务汇总（字段含义见上方 finance-info）
+      "market_finance": { // 该合约下的财务汇总（字段含义见上方 finance-info）
           "account_pnl":  0.0, // 账户点数盈亏
           "account_currency": 0.0, // 账户人民币盈亏
           "account_net_exposure": 0, // 账户净持仓(手)
@@ -171,7 +171,7 @@ net_exposure = Σ(多头手数) - Σ(空头手数)
       "price_queue": [],
       "decisions": [],
       "abnormal_decs": [],
-      "market_finace": {
+      "market_finance": {
           "account_pnl":  0.0,
           "account_currency": 0.0,
           "account_net_exposure": 0,
@@ -184,7 +184,7 @@ net_exposure = Σ(多头手数) - Σ(空头手数)
           "net_exposure": 0
       }
   },
-  "global_finace": { // 全局财务汇总（跨合约）
+  "global_finance": { // 全局财务汇总（跨合约）
       "account_pnl":  0.0, // 全账户点数盈亏
       "account_currency": 0.0, // 全账户人民币盈亏
       "account_net_exposure": 0, // 全账户净持仓(手)

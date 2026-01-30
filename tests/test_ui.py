@@ -29,7 +29,7 @@ def test_dashboard_rendering(page: Page, dashboard_url: str):
                 }
             ],
             "abnormal_decs": [],
-            "market_finace": {
+            "market_finance": {
                 "account_pnl": 150.25,
                 "account_currency": 30050.0,
                 "account_net_exposure": 10,
@@ -48,7 +48,7 @@ def test_dashboard_rendering(page: Page, dashboard_url: str):
             "price_queue": [],
             "decisions": [],
             "abnormal_decs": [],
-            "global_finace": {
+            "global_finance": {
                 "account_pnl": 0.0,
                 "account_currency": 0.0,
                 "account_net_exposure": 0,
@@ -61,7 +61,7 @@ def test_dashboard_rendering(page: Page, dashboard_url: str):
                 "net_exposure": 0                
             }
         },
-        "global_finace": {
+        "global_finance": {
             "account_level": {
                 "total_pnl": 150.25,
                 "total_currency": 30050.0,
@@ -119,7 +119,7 @@ def test_pnl_color_logic(page: Page, dashboard_url: str):
             "price_queue": [6000.0] * 240,
             "decisions": [],
             "abnormal_decs": [],
-            "market_finace": {
+            "market_finance": {
                 "account_pnl": -500.0,
                 "account_currency": -100000.0,
                 "account_net_exposure": 0,
@@ -138,7 +138,7 @@ def test_pnl_color_logic(page: Page, dashboard_url: str):
             "price_queue": [],
             "decisions": [],
             "abnormal_decs": [],
-            "market_finace": {
+            "market_finance": {
                 "account_pnl": 0.0,
                 "account_currency": 0.0,
                 "account_net_exposure": 0,
@@ -151,7 +151,7 @@ def test_pnl_color_logic(page: Page, dashboard_url: str):
                 "net_exposure": 0
             }
         },
-        "global_finace": {
+        "global_finance": {
             "account_pnl": -500.0,
             "account_currency": -100000.0,
             "account_net_exposure": 0,
@@ -195,7 +195,7 @@ def test_long_price_queue(page: Page, dashboard_url: str):
             "price_queue": price_points,
             "decisions": [],
             "abnormal_decs": [],
-            "market_finace": {
+            "market_finance": {
                 "account_pnl": 0.0,
                 "account_currency": 0.0,
                 "account_net_exposure": 0,
@@ -214,7 +214,7 @@ def test_long_price_queue(page: Page, dashboard_url: str):
             "price_queue": [],
             "decisions": [],
             "abnormal_decs": [],
-            "market_finace": {
+            "market_finance": {
                 "account_pnl": 0.0,
                 "account_currency": 0.0,
                 "account_net_exposure": 0,
@@ -227,7 +227,7 @@ def test_long_price_queue(page: Page, dashboard_url: str):
                 "net_exposure": 0 
             }
         },
-        "global_finace": {
+        "global_finance": {
             "account_pnl": 0.0,
             "account_currency": 0.0,
             "account_net_exposure": 0,
@@ -289,7 +289,7 @@ def test_long_decisions(page: Page, dashboard_url: str):
             "price_queue": [6000.0] * 240,
             "decisions": decisions,
             "abnormal_decs": [],
-            "market_finace": {
+            "market_finance": {
                 "account_pnl": 500.0,
                 "account_currency": 100000.0,
                 "account_net_exposure": 500,
@@ -308,7 +308,7 @@ def test_long_decisions(page: Page, dashboard_url: str):
             "price_queue": [],
             "decisions": [],
             "abnormal_decs": [],
-            "market_finace": {
+            "market_finance": {
                 "account_pnl": 0.0,
                 "account_currency": 0.0,
                 "account_net_exposure": 0,
@@ -321,7 +321,7 @@ def test_long_decisions(page: Page, dashboard_url: str):
                 "net_exposure": 0                
             }
         },
-        "global_finace": {
+        "global_finance": {
             "account_pnl": 500.0,
             "account_currency": 100000.0,
             "account_net_exposure": 500,
@@ -379,7 +379,7 @@ def test_abnormal_decisions(page: Page, dashboard_url: str):
             "price_queue": [6000.0] * 240,
             "decisions": decisions,
             "abnormal_decs": abnormal_ids,
-            "market_finace": {
+            "market_finance": {
                 "account_pnl": -200.0,
                 "account_currency": -40000.0,
                 "account_net_exposure": -30,
@@ -398,7 +398,7 @@ def test_abnormal_decisions(page: Page, dashboard_url: str):
             "price_queue": [],
             "decisions": [],
             "abnormal_decs": [],
-            "market_finace": {
+            "market_finance": {
                 "account_pnl": 0.0,
                 "account_currency": 0.0,
                 "account_net_exposure": 0,
@@ -411,7 +411,7 @@ def test_abnormal_decisions(page: Page, dashboard_url: str):
                 "net_exposure": 0
             }
         },
-        "global_finace": {
+        "global_finance": {
             "account_pnl": -200.0,
             "account_currency": -40000.0,
             "account_net_exposure": -30,
@@ -486,7 +486,7 @@ def test_short_price_queue(page: Page, dashboard_url: str):
             "price_queue": price_points,
             "decisions": decisions,
             "abnormal_decs": [],
-            "market_finace": {
+            "market_finance": {
                 "account_pnl": 5.0,
                 "account_currency": 1000.0,
                 "account_net_exposure": 0,
@@ -505,7 +505,7 @@ def test_short_price_queue(page: Page, dashboard_url: str):
             "price_queue": [],
             "decisions": [],
             "abnormal_decs": [],
-            "market_finace": {
+            "market_finance": {
                 "account_pnl": 0.0,
                 "account_currency": 0.0,
                 "account_net_exposure": 0,
@@ -518,7 +518,7 @@ def test_short_price_queue(page: Page, dashboard_url: str):
                 "net_exposure": 0
             }
         },
-        "global_finace": {
+        "global_finance": {
             "account_pnl": 5.0,
             "account_currency": 1000.0,
             "account_net_exposure": 0,
@@ -563,7 +563,7 @@ def test_chart_marklines(page: Page, dashboard_url: str):
                 {"value": "09:45", "label": "Open Spike", "color": "#ffff00"}, # 黄色
                 {"value": "10:30", "label": "Vol Spike", "color": "#00ff00"} # 绿色
             ], # 垂直线
-            "market_finace": {
+            "market_finance": {
                 "account_pnl": 0.0,
                 "account_currency": 0.0,
                 "account_net_exposure": 0,
@@ -581,7 +581,7 @@ def test_chart_marklines(page: Page, dashboard_url: str):
             "multipler": 200,
             "price_queue": [],
             "decisions": [],
-            "market_finace": {
+            "market_finance": {
                 "account_pnl": 0.0,
                 "account_currency": 0.0,
                 "account_net_exposure": 0,
@@ -594,7 +594,7 @@ def test_chart_marklines(page: Page, dashboard_url: str):
                 "net_exposure": 0
             }
         },
-        "global_finace": {
+        "global_finance": {
             "account_pnl": 0.0,
             "account_currency": 0.0,
             "account_net_exposure": 0,
@@ -656,7 +656,7 @@ def test_tp_decision(page: Page, dashboard_url: str):
                 }
             ],
             "abnormal_decs": [],
-            "market_finace": {
+            "market_finance": {
                 "account_pnl": 200.0,
                 "account_currency": 40000.0,
                 "account_net_exposure": 0,
@@ -675,7 +675,7 @@ def test_tp_decision(page: Page, dashboard_url: str):
             "price_queue": [],
             "decisions": [],
             "abnormal_decs": [],
-            "market_finace": {
+            "market_finance": {
                 "account_pnl": 0.0,
                 "account_currency": 0.0,
                 "account_net_exposure": 0,
@@ -688,7 +688,7 @@ def test_tp_decision(page: Page, dashboard_url: str):
                 "net_exposure": 0
             }
         },
-        "global_finace": {
+        "global_finance": {
             "account_pnl": 200.0,
             "account_currency": 40000.0,
             "account_net_exposure": 0,
@@ -753,7 +753,7 @@ def test_demo_page(page: Page,dashboard_url: str):
                 {"value": 9560.0, "label": "Alert", "color": "#00ff00"}, # 绿色
             ], # 水平线
             "abnormal_decs":[], #异常决策列表
-            "market_finace": {
+            "market_finance": {
                 "account_pnl": -600.0,
                 "account_currency": -120000.0,
                 "account_net_exposure": -1,
@@ -772,7 +772,7 @@ def test_demo_page(page: Page,dashboard_url: str):
             "price_queue":im_price_points, #价格队列
             "decisions":[], #决策列表
             "abnormal_decs":[], #异常决策列表
-            "market_finace": {
+            "market_finance": {
                 "account_pnl": 0.0,
                 "account_currency": 0.0,
                 "account_net_exposure": 0,
@@ -785,7 +785,7 @@ def test_demo_page(page: Page,dashboard_url: str):
                 "net_exposure": 0
             }
        },
-       "global_finace": {
+       "global_finance": {
             "account_pnl": -600.0,
                 "account_currency": -120000.0,
                 "account_net_exposure": 0,
