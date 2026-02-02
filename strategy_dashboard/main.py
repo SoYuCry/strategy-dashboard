@@ -13,6 +13,8 @@ from .backend.router import router as api_router
 from .ui.pages import init_dashboard
 from .config.settings import settings
 
+LOG_BASE_DIR = "logs/{time:YYYYMMDD}"# 按天生成文件夹 存放日志
+
 async def take_screenshot_task(label: str = "manual"):
     logger.info(f"🚀 开始执行定时截图任务: {label}")
     browser = None
@@ -85,7 +87,18 @@ def dashboard():
     init_dashboard()
 
 def main(reload=False):
-    logger.add("strategy_dashboard.log", rotation="5 MB")
+    logger.add(f"{LOG_BASE_DIR}/strategy_dashboard.log", 
+               rotation="5 MB",
+               encoding="utf-8",
+               filter=lambda record: record["extra"].get("is_order_log") is not True)
+    
+    logger.add(
+        f"{LOG_BASE_DIR}/order.log", 
+        level="INFO",
+        rotation="5 MB",
+        encoding="utf-8",
+        filter=lambda record: record["extra"].get("is_order_log") is True  # 仅接收 payload 日志
+    )
     
     # Windows 下处理 Ctrl+C 信号
     if os.name == 'nt':
