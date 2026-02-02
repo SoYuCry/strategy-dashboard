@@ -60,8 +60,8 @@
 | `open_price` | float | 开仓价格，可能和price_queue中的分钟级价格有偏差 |
 | `pnl` | number | 总计盈亏(点数) |
 | `unrealized_pnl` | number | 未实现盈亏(点数),未平仓时有值 |
-| `tp_dec_status` | string | 状态: "NOT_TP" / "FULL_TP" / "PART_TP"|
-| `dec_dec_status` | string | 状态: "NORMAL" / "ABNORMAL" |
+| `tp_status` | string | 状态: "NOT_TP" / "FULL_TP" / "PART_TP"|
+| `dec_status` | string | 状态: "NORMAL" / "ABNORMAL" |
 
 ---
 
