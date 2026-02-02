@@ -19,6 +19,6 @@ async def post_trade_state(
 
     await state.update_trade_state(payload)
     
-    order_logger.info(f"{payload.get('timestamp')} Trade state updated: {payload}")
+    order_logger.info(f"Trade state updated: {payload}")
 
     return JSONResponse(content={"ok": True}, status_code=200)
