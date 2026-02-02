@@ -221,17 +221,17 @@ def init_dashboard():
 
         #依据最新的
         global_data = payload.get("global_finance")
-        account_total_pnl = float(global_data.get("account_pnl",0.0))
-        account_total_currency = float(global_data.get("account_currency",0.0))
-        account_net_exposure = float(global_data.get("account_net_exposure",0.0))
+        account_total_pnl = round(float(global_data.get("account_pnl",0.0)), 2)
+        account_total_currency = round(float(global_data.get("account_currency",0.0)), 2)
+        account_net_exposure = round(float(global_data.get("account_net_exposure",0.0)), 2)
         
-        strategy_total_pnl = float(global_data.get("total_pnl",0.0))
-        strategy_total_currency = float(global_data.get("total_currency",0.0))
-        strategy_realized_pnl = float(global_data.get("realized_pnl",0.0))
-        strategy_realized_currency = float(global_data.get("realized_currency",0.0))
-        strategy_unrealized_pnl = float(global_data.get("unrealized_pnl",0.0))
-        strategy_unrealized_currency = float(global_data.get("unrealized_currency",0.0))
-        strategy_net_exposure = float(global_data.get("net_exposure",0.0))
+        strategy_total_pnl = round(float(global_data.get("total_pnl",0.0)), 2)
+        strategy_total_currency = round(float(global_data.get("total_currency",0.0)), 2)
+        strategy_realized_pnl = round(float(global_data.get("realized_pnl",0.0)), 2)
+        strategy_realized_currency = round(float(global_data.get("realized_currency",0.0)), 2)
+        strategy_unrealized_pnl = round(float(global_data.get("unrealized_pnl",0.0)), 2)
+        strategy_unrealized_currency = round(float(global_data.get("unrealized_currency",0.0)), 2)
+        strategy_net_exposure = round(float(global_data.get("net_exposure",0.0)), 2)
 
         header_handles["lbl_exposure_account"].text = f"{account_net_exposure} lots"
         header_handles["lbl_total_pnl_account"].text = f"{account_total_pnl:+.2f}"
@@ -267,17 +267,17 @@ def init_dashboard():
 
                 ui_ref = strategy_ui[sname]
 
-                market_account_total_pul = float(market_finance_data.get("account_pnl", 0.0))
-                market_account_total_cur = float(market_finance_data.get("account_currency", 0.0))
-                market_account_net_exp = float(market_finance_data.get("account_net_exposure", 0.0))
+                market_account_total_pul = round(float(market_finance_data.get("account_pnl", 0.0)), 2)
+                market_account_total_cur = round(float(market_finance_data.get("account_currency", 0.0)), 2)
+                market_account_net_exp = round(float(market_finance_data.get("account_net_exposure", 0.0)), 2)
 
-                market_strategy_total_pul = float(market_finance_data.get("total_pnl", 0.0))
-                market_strategy_total_cur = float(market_finance_data.get("total_currency", 0.0))
-                market_strategy_realized_pnl = float(market_finance_data.get("realized_pnl", 0.0))
-                market_strategy_realized_cur = float(market_finance_data.get("realized_currency", 0.0))
-                market_strategy_unrealized_pnl = float(market_finance_data.get("unrealized_pnl", 0.0))
-                market_strategy_unrealized_currency = float(market_finance_data.get("unrealized_currency", 0.0))
-                market_strategy_net_exp = float(market_finance_data.get("net_exposure", 0.0))
+                market_strategy_total_pul = round(float(market_finance_data.get("total_pnl", 0.0)), 2)
+                market_strategy_total_cur = round(float(market_finance_data.get("total_currency", 0.0)), 2)
+                market_strategy_realized_pnl = round(float(market_finance_data.get("realized_pnl", 0.0)), 2)
+                market_strategy_realized_cur = round(float(market_finance_data.get("realized_currency", 0.0)), 2)
+                market_strategy_unrealized_pnl = round(float(market_finance_data.get("unrealized_pnl", 0.0)), 2)
+                market_strategy_unrealized_currency = round(float(market_finance_data.get("unrealized_currency", 0.0)), 2)
+                market_strategy_net_exp = round(float(market_finance_data.get("net_exposure", 0.0)), 2)
 
                 ui_ref["lbl_total_pnl_account"].text = f"{market_account_total_pul:+.2f}"
                 ui_ref["lbl_total_pnl_account"].classes(remove="pnl-pos pnl-neg pnl-zero", add=pnl_class(market_account_total_pul))

@@ -80,7 +80,7 @@ def mock_display_price_queue(enable_decs: bool = False):
                     "tp_time": None,
                     "pnl": 0.0,
                     "unrealized_pnl": 0.0,
-                    "status": "NORMAL"
+                    "dec_status": "NORMAL"
                 }
                 mdata["decisions"].append(dec)
 
@@ -158,10 +158,10 @@ def mock_display_decision_cards(abnormal_prob: float = 0.5, tp_prob: float = 0.5
                     "tp_time": current_ts if random.random() < tp_prob else None,
                     "pnl": round(random.uniform(-100, 100), 2),
                     "unrealized_pnl": round(random.uniform(-50, 50), 2),
-                    "status": "ABNORMAL" if random.random() < abnormal_prob else "NORMAL"
+                    "dec_status": "ABNORMAL" if random.random() < abnormal_prob else "NORMAL"
                 }
                 mdata["decisions"].append(dec)
-                if dec["status"] == "ABNORMAL":
+                if dec["dec_status"] == "ABNORMAL":
                     mdata["abnormal"].append(dec["dec_id"])
 
             payload[f"{mkey}_market"] = {
@@ -344,7 +344,7 @@ def mock_real_day_quick_start():
                     "tp_time": None,
                     "pnl": 0,
                     "unrealized_pnl": 0.0,
-                    "status": "NORMAL" if not is_abnormal else "ABNORMAL"
+                    "dec_status": "NORMAL" if not is_abnormal else "ABNORMAL"
                 }
                 mdata["decisions"].append(decision)
                 if is_abnormal:

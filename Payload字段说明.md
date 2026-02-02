@@ -60,7 +60,8 @@
 | `open_price` | float | 开仓价格，可能和price_queue中的分钟级价格有偏差 |
 | `pnl` | number | 总计盈亏(点数) |
 | `unrealized_pnl` | number | 未实现盈亏(点数),未平仓时有值 |
-| `status` | string | 状态: "NORMAL" / "ABNORMAL" |
+| `tp_dec_status` | string | 状态: "NOT_TP" / "FULL_TP" / "PART_TP"|
+| `dec_dec_status` | string | 状态: "NORMAL" / "ABNORMAL" |
 
 ---
 
@@ -97,11 +98,12 @@ net_exposure = Σ(多头手数) - Σ(空头手数)
   "traded_vol": 5,
   "open_time": "2026-01-08T11:10:00",
   "tp_time": null,
-  "tp_vol": null,
+  "tp_vol": 0,
   "open_price": 5990.0,
   "pnl": 200.0,
   "unrealized_pnl": 0.0,
-  "status": "NORMAL"
+  "tp_status": "NOT_TP",
+  "dec_status": "NORMAL"
 }
 ```
 
@@ -114,11 +116,12 @@ net_exposure = Σ(多头手数) - Σ(空头手数)
   "traded_vol": 10,
   "open_time": "2026-01-08T11:00:00",
   "tp_time": "2026-01-08T13:00:00",
-  "tp_vol": 6000,
+  "tp_vol": 10,
   "open_price": 5990.0, 
   "pnl": 200.0, 
   "unrealized_pnl": 0.0, 
-  "status": "NORMAL" 
+  "tp_status": "FULL_TP",
+  "dec_status": "NORMAL" 
 }
 ```
 
@@ -142,11 +145,12 @@ net_exposure = Σ(多头手数) - Σ(空头手数)
               "traded_vol": 10, // 已成交手数
               "open_time": "2026-01-08T11:00:00", // 开仓时间
               "tp_time": "2026-01-08T13:00:00", // 平仓时间 (null 表示未平)
-              "tp_vol": 6000,
+              "tp_vol": 10,
               "open_price": 5990.0, // 开仓价
               "pnl": 200.0, // 总计盈亏（点数），已实现+未实现
               "unrealized_pnl": 0.0, // 未实现盈亏（点数），未平仓时有值
-              "status": "NORMAL" // 状态: "NORMAL" / "ABNORMAL"
+              "tp_status": "FULL_TP",
+              "dec_status": "NORMAL" // 状态: "NORMAL" / "ABNORMAL"
           },
           {
               "dec_id": 3002,
@@ -155,11 +159,12 @@ net_exposure = Σ(多头手数) - Σ(空头手数)
               "traded_vol": 5,
               "open_time": "2026-01-08T11:10:00",
               "tp_time": null, // 未平仓
-              "tp_vol": null,
+              "tp_vol": 0,
               "open_price": 5990.0,
               "pnl": 200.0,
               "unrealized_pnl": 0.0,
-              "status": "NORMAL"
+              "tp_status": "NOT_TP",
+              "dec_status": "NORMAL"
           }
       ],
       "abnormal_decs": [], // 异常决策 id 列表

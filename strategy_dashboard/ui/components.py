@@ -211,7 +211,7 @@ def refresh_mark_lines(payload_market: Dict[str, Any]) -> List[Dict[str, Any]]:
         if val is not None:
             mark_lines.append(
                 {
-                    "yAxis": float(val),
+                    "yAxis": round(float(val), 2),
                     "label": {"formatter": str(label) if label else "", "opacity": 1, "color": "#e5d4d4"},
                     "lineStyle": {"color": color, "width": 1},
                 }
@@ -258,7 +258,7 @@ def refresh_price_chart(
         assert idx is not None and 0 <= idx < len(price_queue), (
             f"Time {hhmm}({idx}) not in trading timeaxis or index out of range."
         )
-        return float(price_queue[idx])
+        return round(float(price_queue[idx]), 2)
 
     for d in recent_decs:
         dec_id = int(d.get("dec_id", 0))
@@ -267,7 +267,7 @@ def refresh_price_chart(
         traded_vol = int(d.get("traded_vol", 0))
         open_time = iso_to_hhmm(d.get("open_time"))
         tp_time = iso_to_hhmm(d.get("tp_time"))
-        pnl = float(d.get("pnl", 0.0))
+        pnl = round(float(d.get("pnl", 0.0)), 2)
 
         id_color = set_black_or_white_color_by_id(dec_id)
 
@@ -385,7 +385,9 @@ def refresh_strategy_decisions(
         if v is None:
             return "-"
         if isinstance(v, str):
-            return v.replace("T", " ")
+            if "-" in v and ":" in v:
+                return v.replace("T", " ")
+            return v
         if isinstance(v, float):
             return f"{v:.2f}"
         return v
@@ -402,16 +404,13 @@ def refresh_strategy_decisions(
             planned_vol = int(d.get("planned_vol", 0))
             traded_vol = int(d.get("traded_vol", 0))
             open_hhmm = iso_to_hhmm(d.get("open_time"))
-            pnl = float(d.get("pnl", 0.0))
-            unrealized_pnl = float(d.get("unrealized_pnl", 0.0))
-            status = str(d.get("status") or "-").upper()
-            is_abnormal = status == "ABNORMAL"
+            pnl = round(float(d.get("pnl", 0.0)), 2)
+            unrealized_pnl = round(float(d.get("unrealized_pnl", 0.0)), 2)
+            dec_status = str(d.get("dec_status") or "-").upper()
+            is_abnormal = dec_status == "ABNORMAL"
             tp_time = d.get("tp_time")
-            is_tp = tp_time is not None
             tp_vol = int(d.get("tp_vol", 0))
-            is_vol = False
-            if tp_vol is not None:
-                is_vol = tp_vol == traded_vol
+            tp_status = str(d.get("tp_status") or "-").upper()
 
             side_cls = "dec-long" if direction == "LONG" else "dec-short"
             abn_cls = " dec-abnormal" if is_abnormal else ""
@@ -425,8 +424,8 @@ def refresh_strategy_decisions(
                         # with ui.element("div").classes("db-tip-grid"):
                         #     ui.label("Direction").classes("db-tip-k")
                         #     ui.label(direction or "-").classes("db-tip-v")
-                        #     ui.label("Status").classes("db-tip-k")
-                        #     ui.label(status).classes("db-tip-v")
+                        #     ui.label("dec_status").classes("db-tip-k")
+                        #     ui.label(dec_status).classes("db-tip-v")
                         #     ui.label("Planned Vol").classes("db-tip-k")
                         #     ui.label(str(planned_vol)).classes("db-tip-v")
                         #     ui.label("Traded Vol").classes("db-tip-k")
@@ -446,13 +445,10 @@ def refresh_strategy_decisions(
 
                 with ui.row().classes("db-id db-mono items-center"):
                     ui.label(f"#{dec_id}")
-                    if is_tp:
+                    if tp_status == "FULL_TP":
                         ui.label("✓").classes("tp-check")
-                    else:
-                        if is_vol:
-                            ui.label("✓").classes("tp-check")
-                        else:
-                            ui.label("!").classes("tp-check")
+                    elif tp_status == "PART_TP":
+                        ui.label("!").classes("tp-check")
                     
                 ui.label(open_hhmm).classes("db-open db-mono")
                 ui.label(f"{traded_vol}/{planned_vol} lots").classes("db-vol db-mono")
@@ -492,12 +488,14 @@ def refresh_strategy_decisions(
                         "dec_id",
                         "open_time",
                         "tp_time",
+                        "tp_vol",
                         "open_price",
                         "pnl",
                         "unrealized_pnl",
                         "planned_vol",
                         "traded_vol",
-                        "status",
+                        "dec_status",
+                        "tp_status",
                         "direction",
                     )
                 ),
