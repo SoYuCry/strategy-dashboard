@@ -23,7 +23,8 @@ State结构体:
 ```
 
 界面构建：
-``` ./ui/pages.py | 构建dashborad整体样式
+``` 
+    ./ui/pages.py | 构建dashborad整体样式
         - build_header() | 构建dashboard头部显示
         - build_charts_section() | 构建dashboard的IC/IM市场基础图表显示
         - build_strategy_cards_section() | 构建dashboard的IC/IM策略卡片基础信息显示
