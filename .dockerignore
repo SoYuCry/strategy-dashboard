@@ -17,4 +17,4 @@ logs/
 
 # 忽略项目文档和测试结果（可选）
 tests/
-README.md
+; README.md

@@ -24,9 +24,8 @@
 | `realized_pnl` | float | 策略 已实现盈亏(点数) |
 | `realized_currency` | float | 策略 已实现盈亏(¥) |
 | `unrealized_pnl` | float | 策略 未实现盈亏(点数) |
-| `unrealized_currency` | float | 策略 未实现盈亏(¥) |
+| `unrealized_currency` | float | 策略 未实现盈亏(¥) 
 | `net_exposure` | int | 策略 净持仓(手) |
-
 ---
 
 ## 市场对象 (market-object)
@@ -38,6 +37,10 @@
 | `price_queue` | float[] | 价格队列 |
 | `decisions` | dec-object[] | 决策对象数组 |
 | `abnormal_decs` | int[] | 异常决策id数组 |
+| `account_min_currency` | float | 策略 最小盈亏(¥) |
+| `min_touch_time` | string | 策略 达到最小盈亏的时间(HH:mm) |
+| `account_max_currency` | float | 策略 最大盈亏(¥) |
+| `max_touch_time` | string | 策略 达到最大盈亏的时间(HH:mm) |
 | `market_finance` | finance-info | 该合约市场的财务信息 |
 
 ### 价格队列 (price queue)
@@ -168,6 +171,10 @@ net_exposure = Σ(多头手数) - Σ(空头手数)
           }
       ],
       "abnormal_decs": [], // 异常决策 id 列表
+      "min_currency":0.0,
+      "min_time":"00:00",
+      "max_currency":0.0,
+      "max_time":"00:00",
       "market_finance": { // 该合约下的财务汇总（字段含义见上方 finance-info）
           "account_pnl":  0.0, // 账户点数盈亏
           "account_currency": 0.0, // 账户人民币盈亏
@@ -187,6 +194,10 @@ net_exposure = Σ(多头手数) - Σ(空头手数)
       "price_queue": [],
       "decisions": [],
       "abnormal_decs": [],
+      "min_currency":0.0,
+      "min_time":"00:00",
+      "max_currency":0.0,
+      "max_time":"00:00",
       "market_finance": {
           "account_pnl":  0.0,
           "account_currency": 0.0,

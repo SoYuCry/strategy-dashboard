@@ -46,9 +46,12 @@ async def take_screenshot_task(label: str = "manual"):
 
             # 给 ECharts 渲染留一点缓冲时间
             await asyncio.sleep(5) 
-            
+
+            today_str = datetime.now().strftime("%Y%m%d")
+            target_dir = f"logs/{today_str}"
+
             time_str = datetime.now().strftime("%Y%m%d_%H%M")
-            filename = f"{time_str}_{label}.png"
+            filename = f"{target_dir}/{time_str}_{label}.png"
             
             await page.screenshot(path=filename, full_page=True)
             logger.info(f"✅ 截图保存成功: {os.path.abspath(filename)}")
@@ -72,7 +75,7 @@ def setup_scheduler():
     scheduler.add_job(take_screenshot_task, 'cron', hour=15, minute=0, second=5, args=['close'])
     
     # 测试：
-    # scheduler.add_job(take_screenshot_task, 'cron', hour=16, minute=35, second=5, args=['test'])
+    # scheduler.add_job(take_screenshot_task, 'cron', hour=17, minute=13, second=5, args=['test'])
 
     scheduler.start()
 

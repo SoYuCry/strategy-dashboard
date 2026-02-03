@@ -31,6 +31,12 @@ def build_header(dm=None):
                     with ui.column().classes("items-end gap-0"):
                         ui.label("GLOBAL Currency(¥)").classes("text-caption text-grey")
                         lbl_total_currency_account = ui.label("0.00").classes("text-h6 text-bold font-mono")
+                    # with ui.column().classes("items-end gap-0"):
+                    #     ui.label("MIN Currency(¥)").classes("text-caption text-grey")
+                    #     lbl_min_currency_account = ui.label("0.00").classes("text-h6 text-bold font-mono")
+                    # with ui.column().classes("items-end gap-0"):
+                    #     ui.label("MAX Currency(¥)").classes("text-caption text-grey")
+                    #     lbl_max_currency_account = ui.label("0.00").classes("text-h6 text-bold font-mono")
             
             # STRATEGY 分组
             with ui.column().classes("gap-4"):
@@ -40,10 +46,10 @@ def build_header(dm=None):
                         ui.label("GLOBAL EXPOSURE").classes("text-caption text-grey")
                         lbl_exposure_strategy = ui.label("0 lots").classes("text-h6 font-mono")
                     with ui.column().classes("items-end gap-0"):
-                        ui.label("GLOBAL PnL(R_PNL,U_PNL)").classes("text-caption text-grey")
+                        ui.label("GLOBAL PnL(R,U)").classes("text-caption text-grey")
                         lbl_total_pnl_strategy = ui.label("0.00(0.00,0.00)").classes("text-h6 text-bold font-mono")
                     with ui.column().classes("items-end gap-0"):
-                        ui.label("GLOBAL Currency(¥)").classes("text-caption text-grey")
+                        ui.label("GLOBAL Currency(¥)(R,U)").classes("text-caption text-grey")
                         lbl_total_currency_strategy = ui.label("0.00(0.00,0.00)").classes("text-h6 text-bold font-mono")
 
         ui.element("div").classes("flex-grow")
@@ -66,6 +72,8 @@ def build_header(dm=None):
         "lbl_exposure_strategy": lbl_exposure_strategy,
         "lbl_total_pnl_strategy": lbl_total_pnl_strategy,
         "lbl_total_currency_strategy": lbl_total_currency_strategy,
+        # "lbl_min_currency_account": lbl_min_currency_account,
+        # "lbl_max_currency_account": lbl_max_currency_account,
         "lbl_last_update": lbl_last_update,
         "lbl_db_update":lbl_db_update,
         "btn_theme": btn_theme,
@@ -117,6 +125,12 @@ def build_strategy_cards_section():
                                 with ui.element("div").classes("hud-box"):
                                     ui.label("CURRENCY(¥)").classes("hud-box-title db-mono")
                                     lbl_total_currency_account = ui.label("+0.00").classes("hud-box-value db-mono")
+                                with ui.element("div").classes("hud-box"):
+                                    ui.label("MIN CURRENCY(¥)").classes("hud-box-title db-mono")
+                                    lbl_min_currency_account = ui.label("+0.00(-)").classes("hud-box-value db-mono")
+                                with ui.element("div").classes("hud-box"):
+                                    ui.label("MAX CURRENCY(¥)").classes("hud-box-title db-mono")
+                                    lbl_max_currency_account = ui.label("+0.00(-)").classes("hud-box-value db-mono")
                         
                         with ui.column().classes("gap-4"):
                             ui.label("STRATEGY").classes("text-h5 text-bold")
@@ -125,11 +139,12 @@ def build_strategy_cards_section():
                                     ui.label("EXPOSURE").classes("hud-box-title db-mono")
                                     lbl_exposure_strategy = ui.label("0.0 lots").classes("hud-box-value db-mono")
                                 with ui.element("div").classes("hud-box"):
-                                    ui.label("PnL(R_Pnl,U_Pnl)").classes("hud-box-title db-mono")
+                                    ui.label("PnL(R,U)").classes("hud-box-title db-mono")
                                     lbl_total_pnl_strategy = ui.label("+0.00(+0.00,+0.00)").classes("hud-box-value db-mono")
                                 with ui.element("div").classes("hud-box"):
-                                    ui.label("CURRENCY(¥)").classes("hud-box-title db-mono")
+                                    ui.label("CURRENCY(¥)(R,U)").classes("hud-box-title db-mono")
                                     lbl_total_currency_strategy = ui.label("+0.00(+0.00,+0.00)").classes("hud-box-value db-mono")
+                                
 
                         ui.element("div").classes("flex-grow")
 
@@ -162,6 +177,8 @@ def build_strategy_cards_section():
                     "lbl_total_pnl_strategy": lbl_total_pnl_strategy,
                     "lbl_exposure_strategy": lbl_exposure_strategy,
                     "lbl_total_currency_strategy": lbl_total_currency_strategy,
+                    "lbl_min_currency_account": lbl_min_currency_account,
+                    "lbl_max_currency_account": lbl_max_currency_account,
                     "decisions_container": decisions_container,
                     "abnormal_wrapper": abn_wrapper,
                     "abnormal_table": abnormal_table,
@@ -224,6 +241,8 @@ def init_dashboard():
         account_total_pnl = round(float(global_data.get("account_pnl",0.0)), 2)
         account_total_currency = round(float(global_data.get("account_currency",0.0)), 2)
         account_net_exposure = round(float(global_data.get("account_net_exposure",0.0)), 2)
+        # account_min_currency = round(float(global_data.get("min_currency",0.0)), 2)
+        # account_max_currency = round(float(global_data.get("max_currency",0.0)), 2)
         
         strategy_total_pnl = round(float(global_data.get("total_pnl",0.0)), 2)
         strategy_total_currency = round(float(global_data.get("total_currency",0.0)), 2)
@@ -257,15 +276,32 @@ def init_dashboard():
             add=("text-red-400" if strategy_total_currency >= 0 else "text-green-400"),
         )
 
+        # header_handles["lbl_min_currency_account"].text = f"{account_min_currency:+.2f}"
+        # header_handles["lbl_min_currency_account"].classes(
+        #     remove="text-green-400 text-red-400",
+        #     add=("text-red-400" if account_min_currency >= 0 else "text-green-400"),
+        # )
+
+        # header_handles["lbl_max_currency_account"].text = f"{account_max_currency:+.2f}"
+        # header_handles["lbl_max_currency_account"].classes(
+        #     remove="text-green-400 text-red-400",
+        #     add=("text-red-400" if account_max_currency >= 0 else "text-green-400"),
+        # )
+
         # Update Strategies TODO: 不要自己定义，来什么更新什么
         for sname in ["IC", "IM"]:
             try:  # try-catch 避免单个策略异常时阻塞
+
+                ui_ref = strategy_ui[sname]
+
                 market_data = payload.get(f"{sname.lower()}_market")
                 price_queue = market_data.get("price_queue")
 
+                market_account_min_currency = round(float(market_data.get("account_min_currency", 0.0)), 2)
+                market_account_min_time = str(market_data.get("min_touch_time") or "-")
+                market_account_max_currency = round(float(market_data.get("account_max_currency", 0.0)), 2)
+                market_account_max_time = str(market_data.get("max_touch_time") or "-")
                 market_finance_data = market_data.get("market_finance")
-
-                ui_ref = strategy_ui[sname]
 
                 market_account_total_pul = round(float(market_finance_data.get("account_pnl", 0.0)), 2)
                 market_account_total_cur = round(float(market_finance_data.get("account_currency", 0.0)), 2)
@@ -279,12 +315,17 @@ def init_dashboard():
                 market_strategy_unrealized_currency = round(float(market_finance_data.get("unrealized_currency", 0.0)), 2)
                 market_strategy_net_exp = round(float(market_finance_data.get("net_exposure", 0.0)), 2)
 
+                ui_ref["lbl_min_currency_account"].text = f"{market_account_min_currency:+.2f}({market_account_min_time})"
+                ui_ref["lbl_min_currency_account"].classes(remove="pnl-pos pnl-neg pnl-zero", add=pnl_class(market_account_min_currency))
+                ui_ref["lbl_max_currency_account"].text = f"{market_account_max_currency:+.2f}({market_account_max_time})"
+                ui_ref["lbl_max_currency_account"].classes(remove="pnl-pos pnl-neg pnl-zero", add=pnl_class(market_account_max_currency))
+
                 ui_ref["lbl_total_pnl_account"].text = f"{market_account_total_pul:+.2f}"
                 ui_ref["lbl_total_pnl_account"].classes(remove="pnl-pos pnl-neg pnl-zero", add=pnl_class(market_account_total_pul))
                 ui_ref["lbl_total_currency_account"].text = f"{market_account_total_cur:+.2f}"
                 ui_ref["lbl_total_currency_account"].classes(remove="pnl-pos pnl-neg pnl-zero", add=pnl_class(market_account_total_cur))
                 ui_ref["lbl_exposure_account"].text = f"{market_account_net_exp:g} lots"
-
+                
                 ui_ref["lbl_total_pnl_strategy"].text = f"{market_strategy_total_pul:+.2f}({market_strategy_realized_pnl:+.2f},{market_strategy_unrealized_pnl:+.2f})"
                 ui_ref["lbl_total_pnl_strategy"].classes(remove="pnl-pos pnl-neg pnl-zero", add=pnl_class(market_strategy_total_pul))
                 ui_ref["lbl_total_currency_strategy"].text = f"{market_strategy_total_cur:+.2f}({market_strategy_realized_cur:+.2f},{market_strategy_unrealized_currency:+.2f})"
@@ -313,7 +354,7 @@ def init_dashboard():
                 
             except Exception as e:
                 print(f"Error updating strategy {sname}: {e}")
-                logger.debug(f"Error updating strategy {sname}: {e}")
+                logger.error(f"Error updating strategy {sname}: {e}")
 
     # Trigger refresh based on configuration
     timer = ui.timer(settings.refresh_interval, refresh_ui_only)

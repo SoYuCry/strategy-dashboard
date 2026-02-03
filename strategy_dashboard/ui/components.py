@@ -56,7 +56,7 @@ def pnl_class(v: float) -> str:
 
 def set_black_or_white_color_by_id(dec_id: int) -> str:
     """根据 ID 生成黑色或白色，用于边框等需要高对比度的场景。"""
-    return "#000000" if (dec_id % 5 != 0) else "#FFFFFF"
+    return "#000000" if (dec_id % 5 != 0) else "#0B59D6"
 # --- 图表配置相关 ---
 
 
@@ -374,7 +374,6 @@ def refresh_strategy_decisions(
     1. Decision Blocks: 以小卡片形式展示每个交易指令（包含方向、盈亏、状态）。
     2. Abnormal Table: 如果存在状态为 ABNORMAL 的交易，则显示详细的数据表格。
     """
-    logger.debug(f"[refresh_strategy_decisions] 进入函数，策略：{sname}，decisions数量：{len(payload_market.get('decisions') or [])}")
 
     def _fmt_ts(ts: Any) -> str:
         if not ts:
@@ -409,7 +408,7 @@ def refresh_strategy_decisions(
             dec_status = str(d.get("dec_status") or "-").upper()
             is_abnormal = dec_status == "ABNORMAL"
             tp_time = d.get("tp_time")
-            tp_vol = int(d.get("tp_vol", 0))
+            tp_vol = int(d.get("tp_vol") or 0)
             tp_status = str(d.get("tp_status") or "-").upper()
 
             side_cls = "dec-long" if direction == "LONG" else "dec-short"
