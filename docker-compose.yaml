@@ -1,0 +1,14 @@
+services:
+  strategy-dashboard:
+    build: .
+    container_name: strategy-dashboard
+    ports:
+      - "8085:8085"
+    volumes:
+      - ./logs:/app/logs 
+    environment:
+      - DASHBOARD_PORT=8085
+      - DASHBOARD_RELOAD=false
+      - TZ=Asia/Shanghai # 设置容器时区
+      - UV_LINK_MODE=copy
+    restart: unless-stopped

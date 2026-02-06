@@ -5,6 +5,7 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "apscheduler>=3.11.2",
     "loguru>=0.7.3",
     "nicegui>=0.10.0",
     "pydantic-settings>=2.12.0",
@@ -16,6 +17,12 @@ dev = [
     "pytest>=7.4.0",
     "pytest-cov>=4.1.0",
     "ruff",
+    "playwright>=1.57.0",
+    "pytest-playwright>=0.7.2",
+    "selenium>=4.39.0",
+    "pytest-selenium>=4.1.0",
+    "webdriver-manager>=4.0.2",
+    "psycopg[binary]>=3.1.0",
 ]
 
 [build-system]
