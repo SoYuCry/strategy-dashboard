@@ -389,7 +389,7 @@ def init_dashboard():
                 # 1. 寻找昨结价 pre_settlement 作为锚点
                 anchor_val = None
                 for hl in h_lines:
-                    if "pre_settlement" in hl.get("label", ""):
+                    if "0.00%" in hl.get("label", ""):
                         anchor_val = float(hl.get("value"))
                         break
 
@@ -403,14 +403,14 @@ def init_dashboard():
                     focus_points.append(anchor_val - 120)
                     focus_points.append(anchor_val + 120)
 
-                # 可选：包含其他辅助线
-                # for hl in h_lines:
-                #     if hl.get("value") is not None and ["pre_settlement"] not in hl.get("label", ""):
-                #         focus_points.append(float(hl["value"]))
-
                 if focus_points:
                     # 3. 计算最终的 Y 轴网格边界
                     p_min, p_max = min(focus_points), max(focus_points)
+
+                    if (p_max - p_min) < 120:  # 最小跨度为 120，避免过于紧凑
+                        center = (p_max + p_min) / 2
+                        p_min = center - 120
+                        p_max = center + 120
 
                     # 对齐到 30 的倍数
                     grid_min = math.floor(p_min / 30) * 30
@@ -426,7 +426,7 @@ def init_dashboard():
                     # 更新容器高度
                     chart.parent_slot.parent.style(f"height: {new_height}px;")
 
-                    # 5. 【关键】：同步更新 ECharts 的 yAxis 范围
+                    # 同步更新 ECharts 的 yAxis 范围
                     # 直接在 Python 端指定 min/max，覆盖组件里的默认设置
                     chart.options["yAxis"]["min"] = grid_min
                     chart.options["yAxis"]["max"] = grid_max
@@ -539,10 +539,26 @@ def init_dashboard():
                 # 为确保辅助线在全天时间轴上可见，将价格数据补齐到时间轴长度
                 full_len = len(state.trading_timeaxis)
                 display_prices = [] if not price_queue else list(price_queue)
+                pcp = float(market_data.get("price_change_pct", 0.0))
+
+                if pcp is not None:
+                    label_format = f"{{c}} ({pcp:+.2f}%)"
+                else:
+                    label_format = "{c}"
+                base_color = settings.colors.up if pcp >= 0 else settings.colors.down
+                try:
+                    h = base_color.lstrip("#")
+                    r, g, b = tuple(int(h[i : i + 2], 16) for i in (0, 2, 4))
+                    bg_color = f"rgba({r}, {g}, {b}, 0.3)"
+                except Exception:
+                    bg_color = base_color
                 if len(display_prices) < full_len:
                     display_prices.extend([None] * (full_len - len(display_prices)))
 
                 chart.options["series"][0]["data"] = display_prices
+                chart.options["series"][0]["endLabel"].update(
+                    {"formatter": label_format, "backgroundColor": bg_color}
+                )
                 chart.options["series"][0]["markPoint"]["data"] = refresh_price_chart(
                     sname, market_data, price_queue
                 )

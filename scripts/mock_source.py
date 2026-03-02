@@ -646,6 +646,8 @@ def mock_query_db_payload():
                             "symbol": "IC",
                             "multiplier": multiplier,
                             "price_queue": price_queue[:],
+                            "cur_price": 0.0,
+                            "price_change_pct": -0.03,
                             "h_lines": [],
                             "market_finance": {
                                 "account_pnl": 0.0,
@@ -658,6 +660,8 @@ def mock_query_db_payload():
                             "multiplier": multiplier,
                             "price_queue": price_queue[:],
                             "h_lines": [],
+                            "cur_price": 0.0,
+                            "price_change_pct": -0.03,
                             "market_finance": {
                                 "account_pnl": 0.0,
                                 "account_currency": 0.0,
@@ -719,15 +723,21 @@ def mock_query_db_payload():
                         target["h_lines"] = [
                             {
                                 "value": pre_settlement,
-                                "label": f"pre_settlement\n{pre_settlement}",
+                                "label": f"0.00%({pre_settlement})",
                                 "color": "#575555",
                             },
                             {"value": even, "label": "even", "color": "#ff0000"},
+                            {
+                                "value": even,
+                                "label": f"stra_even\n{even}",
+                                "color": "#00ff66",
+                            },
                         ]
                         target["market_finance"] = {
                             "account_pnl": pnl,
                             "account_currency": currency,
                             "account_net_exposure": net,
+                            "cur_price": price,
                         }
 
                     ic_f = trade_data["ic_market"]["market_finance"]
@@ -926,8 +936,8 @@ if __name__ == "__main__":
     # mock_display_auxilary_lines()  # TODO
     # mock_real_day_quick_start()
 
-    mock_send_payload()
+    # mock_send_payload()
 
-    # while True:
-    #     mock_query_db_payload()
-    #     time.sleep(GET_INTERVAL)
+    while True:
+        mock_query_db_payload()
+        time.sleep(GET_INTERVAL)

@@ -749,6 +749,87 @@ def test_tp_decision(page: Page, dashboard_url: str):
     page.screenshot(path=str(SCREENSHOT_DIR / "test_tp_decision.png"), full_page=True)
 
 
+def test_refresh_mark_lines_overlap_avoidance(page: Page, dashboard_url: str):
+    # 测试 refresh_mark_lines 中的重叠避免逻辑
+    # 通过注入多个接近的水平线，验证它们在 UI 上不会重叠
+    price_points = [6000.0] * 240
+
+    h_lines = []
+    base_value = 6000.0
+    for i in range(5):
+        h_lines.append(
+            {"value": base_value + i * 2, "label": f"H{i}", "color": "#ff0000"}
+        )
+
+    payload = {
+        "timestamp": "2026-01-08T10:00:00",
+        "ic_market": {
+            "symbol": "IC",
+            "multiplier": 200,
+            "price_queue": price_points,
+            "decisions": [],
+            "h_lines": h_lines,
+            "market_finance": {
+                "account_pnl": 0.0,
+                "account_currency": 0.0,
+                "account_net_exposure": 0,
+                "total_pnl": 0.0,
+                "total_currency": 0.0,
+                "realized_pnl": 0.0,
+                "realized_currency": 0.0,
+                "unrealized_pnl": 0.0,
+                "unrealized_currency": 0.0,
+                "net_exposure": 0,
+            },
+        },
+        "im_market": {
+            "symbol": "IM",
+            "multiplier": 200,
+            "price_queue": [],
+            "decisions": [],
+            "abnormal_decs": [],
+            "market_finance": {
+                "account_pnl": 0.0,
+                "account_currency": 0.0,
+                "account_net_exposure": 0,
+                "total_pnl": 0.0,
+                "total_currency": 0.0,
+                "realized_pnl": 0.0,
+                "realized_currency": 0.0,
+                "unrealized_pnl": 0.0,
+                "unrealized_currency": 0.0,
+                "net_exposure": 0,
+            },
+        },
+        "global_finance": {
+            "account_pnl": 0.0,
+            "account_currency": 0.0,
+            "account_net_exposure": 0,
+            "total_pnl": 0.0,
+            "total_currency": 0.0,
+            "realized_pnl": 0.0,
+            "realized_currency": 0.0,
+            "unrealized_pnl": 0.0,
+            "unrealized_currency": 0.0,
+            "net_exposure": 0,
+        },
+    }
+    requests.post(f"{dashboard_url}/api/trade_state", json=payload)
+    page.goto(dashboard_url)
+    # 验证页面是否加载且图表组件存在
+    page.wait_for_selector(".nicegui-echart", timeout=5000)
+
+    # 关键：等待时间戳更新，确保 UI 已经触发了 refresh_ui_only (timer 默认定时刷新)
+    page.wait_for_selector("text=2026-01-08T10:00:00", timeout=5000)
+
+    # 辅助线通常在 ECharts 内部渲染，直接通过 text 选择器可能无法捕获 (Canvas 渲染)
+    # 我们主要检查页面没有报错且截图正常
+    page.screenshot(
+        path=str(SCREENSHOT_DIR / "test_refresh_mark_lines_overlap_avoidance.png"),
+        full_page=True,
+    )
+
+
 def test_demo_page(page: Page, dashboard_url: str):
     ic_price_points = [8010 + 10 * i for i in range(201)]
 

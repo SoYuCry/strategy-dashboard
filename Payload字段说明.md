@@ -37,6 +37,8 @@
 | `price_queue` | float[] | 价格队列 |
 | `decisions` | dec-object[] | 决策对象数组 |
 | `abnormal_decs` | int[] | 异常决策id数组 |
+| `cur_price` | float | 当前最新价 |
+| `price_change_pct` | float | 当前价与昨结算价变动百分比 |
 | `account_min_currency` | float | 策略 最小盈亏(¥) |
 | `min_touch_time` | string | 策略 达到最小盈亏的时间(HH:mm) |
 | `account_max_currency` | float | 策略 最大盈亏(¥) |
@@ -170,6 +172,8 @@ net_exposure = Σ(多头手数) - Σ(空头手数)
               "dec_status": "NORMAL"
           }
       ],
+      "cur_price": 6010, 
+      "price_change_pct": -0.03,
       "abnormal_decs": [], // 异常决策 id 列表
       "min_currency":0.0,
       "min_time":"00:00",
@@ -194,6 +198,8 @@ net_exposure = Σ(多头手数) - Σ(空头手数)
       "price_queue": [],
       "decisions": [],
       "abnormal_decs": [],
+      "cur_price": 0.0, 
+      "price_change_pct": 0.00,
       "min_currency":0.0,
       "min_time":"00:00",
       "max_currency":0.0,

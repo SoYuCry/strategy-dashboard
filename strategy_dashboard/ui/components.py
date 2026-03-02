@@ -180,12 +180,24 @@ def make_chart_options(strategy: str):
             {
                 "name": f"{strategy} Price",
                 "type": "line",
+                "clip": False,
+                "z": 10,
                 "smooth": True,
                 "showSymbol": True,
                 "symbolSize": 4,
                 "connectNulls": True,
                 "areaStyle": {"opacity": 0.08},
                 "itemStyle": {"color": settings.colors.chart_line},
+                "endLabel": {
+                    "show": True,
+                    "color": "#fff",
+                    "distance": 5,
+                    "fontSize": 10,
+                    "fontWeight": "normal",
+                    "padding": [2, 4],
+                    "borderRadius": 4,
+                    "formatter": "{c}",
+                },
                 "data": [None] * len(state.trading_timeaxis),
                 "markPoint": {
                     "symbolSize": 12,
@@ -223,13 +235,35 @@ def refresh_mark_lines(payload_market: Dict[str, Any]) -> List[Dict[str, Any]]:
     """从 Payload 中提取并构建横向/纵向辅助线 (MarkLines)。"""
     # 默认包含固定垂直边界线
     mark_lines = list(DEFAULT_MARK_LINES)
-
     # 横向线 (Horizontal Lines) - yAxis
     h_lines = payload_market.get("h_lines") or []
-    for hl in h_lines:
+    valid_h_lines = sorted(
+        [hl for hl in h_lines if hl.get("value") is not None],
+        key=lambda x: float(x["value"]),
+    )
+
+    label_height = 17  # 每次偏移像素，避免重叠过于严重。可以根据实际情况调整这个值。
+    price_threshold = 15.0
+
+    final_offsets = [0] * len(valid_h_lines)
+
+    for i in range(1, len(valid_h_lines)):
+        prev_val = float(valid_h_lines[i - 1]["value"])
+        curr_val = float(valid_h_lines[i]["value"])
+        diff = curr_val - prev_val
+
+        # 如果两条线在价格上非常接近
+        if diff < price_threshold:
+            # ECharts offset [x, y] 中，y 负值表示向上偏移
+            final_offsets[i] = final_offsets[i - 1] - label_height
+
+    for i, hl in enumerate(valid_h_lines):
         val = hl.get("value")
         label = hl.get("label")
         color = hl.get("color") or "#aaa"
+
+        offset_y = final_offsets[i]
+
         if val is not None:
             mark_lines.append(
                 {
@@ -237,7 +271,8 @@ def refresh_mark_lines(payload_market: Dict[str, Any]) -> List[Dict[str, Any]]:
                     "label": {
                         "formatter": str(label) if label else "",
                         "opacity": 1,
-                        "color": "#e5d4d4",
+                        "color": color,
+                        "offset": [0, offset_y],
                     },
                     "lineStyle": {"color": color, "width": 1},
                 }
