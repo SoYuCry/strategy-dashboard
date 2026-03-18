@@ -542,7 +542,7 @@ def init_dashboard():
                 pcp = float(market_data.get("price_change_pct", 0.0))
 
                 if pcp is not None:
-                    label_format = f"{{c}} ({pcp:+.2f}%)"
+                    label_format = f"{{c}}\n({pcp:+.2f}%)"
                 else:
                     label_format = "{c}"
                 base_color = settings.colors.up if pcp >= 0 else settings.colors.down

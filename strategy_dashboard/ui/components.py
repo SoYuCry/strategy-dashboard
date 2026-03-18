@@ -180,8 +180,8 @@ def make_chart_options(strategy: str):
             {
                 "name": f"{strategy} Price",
                 "type": "line",
-                "clip": False,
-                "z": 10,
+                "clip": False, 
+                "z": 10, # z值设定为10，确保线条在除了markpoint元素之外上层显示 z值越大越靠上
                 "smooth": True,
                 "showSymbol": True,
                 "symbolSize": 4,
@@ -201,6 +201,7 @@ def make_chart_options(strategy: str):
                 "data": [None] * len(state.trading_timeaxis),
                 "markPoint": {
                     "symbolSize": 12,
+                    "z": 20, # z值设定为20，确保markpoint在价格线之上显示
                     "label": {
                         "show": True,
                         "color": "#fff",
